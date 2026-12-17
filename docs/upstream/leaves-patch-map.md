@@ -2,8 +2,9 @@
 
 - 更新时间：2026-11-24
 - 监控范围：**只监控 LeavesMC/Leaves 与 HyacinthHaru/Leaves**；不监控其它社区 fork/分支。
-  由 .github/workflows/leaves-watch.yml 每周检查并维护 tracking issue，只读、不改代码。
-- 版本同步由 .github/workflows/paper-sync.yml 负责（Paper ver/<mcVersion> 分支）。
+  2026-12-17 起不再有自动化监控（原 leaves-watch / paper-sync 工作流已移除），需要时手动查询：
+  `git fetch haru upstream` 后看 `haru/dev/*` 是否前进；`gh api repos/LeavesMC/Leaves/pulls/863` 看 PR #863 状态。
+- 版本同步：手动把 gradle.properties 的 paperRef 对齐到 Paper ver/<mcVersion> 分支，不自动 bump、不自动开 PR。
 
 ## 当前基线
 
@@ -50,3 +51,4 @@
 ## 变更记录
 
 - 2026-11-24：建立本表；记录 fork 点后 3 个待评估 Leaves 提交。
+- 2026-12-17：移除 leaves-watch / paper-sync 工作流与 scripts/leaves-watch.sh；上游状态改为需要时手动查询，不再维护 tracking issue。
