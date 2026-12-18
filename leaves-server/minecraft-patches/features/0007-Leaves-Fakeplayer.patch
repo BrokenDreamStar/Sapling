@@ -17,7 +17,7 @@ index b938e10fe5b5f3aae1d18ee769827535ed543a9c..7f2ff55dbcc2f8e259590d9a4d1c7eea
          Map<PlayerAdvancements.TriggerInstanceKey, T> listenersForType = advancements.getTriggerMapForType(this);
          if (listenersForType != null && !listenersForType.isEmpty()) {
 diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index 3b22660c9120a5de922242d717121ef53c2b0544..d08f367875293d6a999d8ab0a102b220531dd766 100644
+index 936200d7620e1fe83eb45ddbcff86b6b6ecaab8f..4ac1514f9eb0e7e5e281ef2bd651c4b64e4970fd 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -73,7 +73,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -231,10 +231,10 @@ index 2453556c09b9256028c63000504eb34a105124a8..3408c65183c3d188a0b05bc2b8680a8a
          com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics
          com.destroystokyo.paper.VersionHistoryManager.INSTANCE.getClass(); // Paper - load version history now
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index 3ed912fb19e1dfda7987fcf4b504aff5abccc46c..94aff7a843963254890fccda34e2cdafe5f16854 100644
+index fd0b9f20fbdd523d51550fd6009b5011e6e7e6e6..c74edefce23ff0cd857cec9e65c2d8940e036c59 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -1417,6 +1417,13 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1451,6 +1451,13 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
                      }
                  } else {
                      this.removePlayer(player);

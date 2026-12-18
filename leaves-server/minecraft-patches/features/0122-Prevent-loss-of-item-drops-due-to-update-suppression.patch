@@ -6,10 +6,10 @@ Subject: [PATCH] Prevent loss of item drops due to update suppression when
 
 
 diff --git a/net/minecraft/server/level/ServerPlayerGameMode.java b/net/minecraft/server/level/ServerPlayerGameMode.java
-index 7e9bdd65be85f180055261a8970d0d23fe4dddfc..f3fe9cced8591eb619b7ea16e787eecfddef9f26 100644
+index 39a8665117a1e248e154821e540db15c36897b05..df3a2999a4047c8c0987d7e80c779df14d66e3a0 100644
 --- a/net/minecraft/server/level/ServerPlayerGameMode.java
 +++ b/net/minecraft/server/level/ServerPlayerGameMode.java
-@@ -433,11 +433,21 @@ public class ServerPlayerGameMode {
+@@ -438,11 +438,21 @@ public class ServerPlayerGameMode {
          this.level.captureDrops = new java.util.ArrayList<>();
          // CraftBukkit end
          BlockState adjustedState = org.leavesmc.leaves.command.leaves.subcommands.BlockUpdateCommand.isNoBlockUpdate() ? state : block.playerWillDestroy(this.level, pos, state, this.player); // Leaves - no block update
@@ -33,7 +33,7 @@ index 7e9bdd65be85f180055261a8970d0d23fe4dddfc..f3fe9cced8591eb619b7ea16e787eecf
          if (changed) {
              block.destroy(this.level, pos, adjustedState);
          }
-@@ -461,6 +471,7 @@ public class ServerPlayerGameMode {
+@@ -466,6 +476,7 @@ public class ServerPlayerGameMode {
          if (event.isDropItems()) {
              org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDropItemEvent(bblock, bState, this.player, itemsToDrop); // Paper - capture all item additions to the world
          }

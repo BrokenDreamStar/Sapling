@@ -5,7 +5,7 @@ Subject: [PATCH] Add Sapling fake player extras: phantom insomnia support
 
 
 diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
-index dfec8a0dfac93d98a69f9d1516f0436feb7b0777..16126b6079e63af51a3c862f166c246c6b10d52a 100644
+index 9900096652c6a3c114b31fb6813a791ba5021db4..a2c206db87f50f9b93708e6f5768f65c9a8ff863 100644
 --- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
 +++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
 @@ -47,6 +47,14 @@ public class PhantomSpawner implements CustomSpawner {

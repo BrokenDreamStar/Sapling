@@ -6,7 +6,7 @@ Subject: [PATCH] Optimize sun burn tick
 This patch is Powered by Gale(https://github.com/GaleMC/Gale)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 61e6ecbce5b4dff80c1f48881b8abc046e4bd2ad..adbb3e057a067231ea5db9a907c18b2cc93e60de 100644
+index 5990f82f692d6e493c6b2d1d76ca63e7438c0f46..093f273f81ec33aefa527836b0bc3eb6baf51893 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -2345,11 +2345,23 @@ public abstract class Entity
@@ -34,10 +34,10 @@ index 61e6ecbce5b4dff80c1f48881b8abc046e4bd2ad..adbb3e057a067231ea5db9a907c18b2c
          this.absSnapTo(x, y, z);
          this.absSnapRotationTo(yRot, xRot);
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index cad6c58ff35c7f60580e816a6beb3ad464c32935..eac73f63d1c9ef7e4373fc11b4d310c48769ead5 100644
+index 865a0e8f1cd354d19c7497a93128ea3ea0b8911d..b97f92c9f5f7ba3f77f12eb8261dd57758b8f8c7 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -575,8 +575,26 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -582,8 +582,26 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          }
      }
  

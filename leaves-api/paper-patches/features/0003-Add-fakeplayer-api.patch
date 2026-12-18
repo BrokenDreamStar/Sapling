@@ -5,10 +5,10 @@ Subject: [PATCH] Add fakeplayer api
 
 
 diff --git a/src/main/java/org/bukkit/Bukkit.java b/src/main/java/org/bukkit/Bukkit.java
-index d083e3e5f00aac3e5c48a248cae665f3517a4b4a..fd43ae39a7db49f06b412adcc525afa86da9ffab 100644
+index 52ca9eb5408b81126a614686939574bed5d088c0..16c90c25e62c1930472ca83c27ad5a117b41b463 100644
 --- a/src/main/java/org/bukkit/Bukkit.java
 +++ b/src/main/java/org/bukkit/Bukkit.java
-@@ -3010,4 +3010,15 @@ public final class Bukkit {
+@@ -3017,4 +3017,15 @@ public final class Bukkit {
      public static void restart() {
          server.restart();
      }
@@ -25,10 +25,10 @@ index d083e3e5f00aac3e5c48a248cae665f3517a4b4a..fd43ae39a7db49f06b412adcc525afa8
 +    // Leaves end - Bot API
  }
 diff --git a/src/main/java/org/bukkit/Server.java b/src/main/java/org/bukkit/Server.java
-index 62341f72e8457c5547994bee1f3fda9faade6ce0..44f8945353614ced8fc20ff4cf5e17222700760c 100644
+index ef0069ed4c1d0d0c961ffdcd3159fe5508396bc9..dcac23dc37527de13348b624f27c1e82e64ac33a 100644
 --- a/src/main/java/org/bukkit/Server.java
 +++ b/src/main/java/org/bukkit/Server.java
-@@ -2776,4 +2776,13 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
+@@ -2786,4 +2786,13 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
       */
      void allowPausing(@NotNull org.bukkit.plugin.Plugin plugin, boolean value);
      // Paper end - API to check if the server is sleeping

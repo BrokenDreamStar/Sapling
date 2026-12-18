@@ -5,10 +5,10 @@ Subject: [PATCH] No block update command
 
 
 diff --git a/net/minecraft/server/level/ServerPlayerGameMode.java b/net/minecraft/server/level/ServerPlayerGameMode.java
-index 68213b3ebfcefd32d28a45cf389598892d071af2..7e9bdd65be85f180055261a8970d0d23fe4dddfc 100644
+index 4698e90f409ea19368dc6ccaf501abfe3da5af9f..39a8665117a1e248e154821e540db15c36897b05 100644
 --- a/net/minecraft/server/level/ServerPlayerGameMode.java
 +++ b/net/minecraft/server/level/ServerPlayerGameMode.java
-@@ -432,7 +432,7 @@ public class ServerPlayerGameMode {
+@@ -437,7 +437,7 @@ public class ServerPlayerGameMode {
          org.bukkit.block.BlockState bState = bblock.getState();
          this.level.captureDrops = new java.util.ArrayList<>();
          // CraftBukkit end
