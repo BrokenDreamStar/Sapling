@@ -1,0 +1,631 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Tue, 24 Nov 2026 00:04:24 +0800
+Subject: [PATCH] Sapling: port carpet fake players, remove Leaves bot
+
+
+diff --git a/.DS_Store b/.DS_Store
+index 5986edcdf24ad5c86189a612273fd05f4d92a5ee..4a388c671cef7047cee16808fe280f629cadde4a 100644
+GIT binary patch
+delta 216
+zcmZoMXffEJ!dTB}@~e=6fq{iVk0G5Qlc6Lx-^C><CqD@&#=+Y*{ToZc2}e}<6uj~U
+z8HT~h`MCu^Jq(OhAd-QZA&()Ip(H0ANoK+BV6e>O#f*aXGRD4dq4q%4=H?@8!IVX|
+VgDE#*Gb0ll+r$FC&Fmb1`2ldBG=cyC
+
+delta 216
+zcmZoMXffEJ!dTCc@!}l=0|N_#9z!}qCPPVXzKcszPJR+ljHC45ttBi4Cmd1bQ}D_c
+zWEch~=jRpx^)N8D8h|KfhCGH;hLW6gB$?XsO<<YHix~y&FP&3{*#lLZn~$&sQx@3{
+VCVzv?j7)576ASn@vvd6A2LO2QIAZ_+
+
+diff --git a/net/.DS_Store b/net/.DS_Store
+index e78291f17467fbd2f96810cb53ce4ce11c54d960..de27d6d20d1127169c7399ea728f9d955229f312 100644
+GIT binary patch
+delta 53
+zcmZoMXffEJ&&a%BvH#>4Mv2K@j9e^E>Ar6#M=+{E7)^}oOt}u5H!_B?O>AJ>%+B$b
+F9{|oV5kLR{
+
+delta 53
+zcmZoMXffEJ&&XUGzix62qr_w{MlP1e0xC-;M=+{E7)^}oO#T9!H!_B?O>AJ>%+B$b
+F9{|D)5Sjo0
+
+diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
+index 8e67d71d437d135278d47e76312bcba1d8fe203d..daa7119b3a23932190d802fa683efecb27496820 100644
+GIT binary patch
+delta 49
+zcmV-10M7q}FoZC$CjkTK=M9r80U89L+E4bANC6%Mpu&>xlWGAU0#eYkkpXrFk$?uX
+H2MGNS&|?yV
+
+delta 49
+zcmZoMXffEJ&d7Xmi~M9QMk$t=7qb>k_F$BQFtQlsnd}@kPh>1(o7lj%nVsV=KLD)6
+B5b*#2
+
+diff --git a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
+index 7f2ff55dbcc2f8e259590d9a4d1c7eeae520466e..b938e10fe5b5f3aae1d18ee769827535ed543a9c 100644
+--- a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
++++ b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
+@@ -18,7 +18,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+ 
+ public abstract class SimpleCriterionTrigger<T extends SimpleCriterionTrigger.SimpleInstance> implements CriterionTrigger<T> {
+     protected void trigger(final ServerPlayer player, final Predicate<T> matcher) {
+-        if (player instanceof org.leavesmc.leaves.bot.ServerBot) return; // Leaves - bot skip
+         PlayerAdvancements advancements = player.getAdvancements();
+         Map<PlayerAdvancements.TriggerInstanceKey, T> listenersForType = advancements.getTriggerMapForType(this);
+         if (listenersForType != null && !listenersForType.isEmpty()) {
+diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
+index 7344877ee24fbc8a39dc3b040ac7320e4bc0f33b..3b23e687ea1e424503c6436abd073e04f9570bdd 100644
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -346,6 +346,7 @@ public class Commands {
+                     .redirect(flattenedAliasTarget));
+         }
+         // Paper end - Brigadier Command API
++        org.leavesmc.leaves.bot.PlayerCommand.register(dispatcher, context); // Sapling - carpet fake player command
+     }
+ 
+     public void performPrefixedCommand(final CommandSourceStack sender, String command) {
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 530acd9f062683d6357f5ab9238851bcc619c4e3..40215c6d5d3a790012d22a3d35d40b8a4ca1d5c9 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -296,8 +296,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+     // Paper - per-level scheduledEvents
+     private final ServerClockManager clockManager;
+ 
+-    private org.leavesmc.leaves.bot.BotList botList; // Leaves - fakeplayer
+-
+     public static <S extends MinecraftServer> S spin(final Function<Thread, S> factory) {
+         ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.init(); // Paper - rewrite data converter system
+         AtomicReference<S> serverReference = new AtomicReference<>();
+@@ -1015,7 +1013,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+         LOGGER.info("Stopping server");
+         Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
+-        this.getBotList().removeAll(); // Leaves - save or remove bot
+         // CraftBukkit start
+         if (this.server != null) {
+             this.server.spark.disable(); // Paper - spark
+@@ -1578,7 +1575,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         int emptyTickThreshold = this.pauseWhenEmptySeconds() * 20;
+         this.removeDisabledPluginsBlockingSleep(); // Paper - API to allow/disallow tick sleeping
+         if (emptyTickThreshold > 0) {
+-            if (this.playerList.getPlayerCount() == 0 && this.botList.bots.isEmpty() && !this.tickRateManager.isSprinting() && this.pluginsBlockingSleep.isEmpty()) { // Paper - API to allow/disallow tick sleeping // Leaves - fakeplayer
++            if (this.playerList.getPlayerCount() == 0 && !this.tickRateManager.isSprinting() && this.pluginsBlockingSleep.isEmpty()) { // Paper - API to allow/disallow tick sleeping // Leaves - fakeplayer
+                 this.emptyTicks++;
+             } else {
+                 this.emptyTicks = 0;
+@@ -1631,7 +1628,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             this.isSaving = true;
+             if (playerSaveInterval > 0) {
+                 this.playerList.saveAll(playerSaveInterval);
+-                org.leavesmc.leaves.bot.BotList.INSTANCE.saveAllResumeBots(playerSaveInterval); // Leaves - resident fakeplayer
+             }
+             if (fullSave) {
+                 this.saveGlobalData(false);
+@@ -1884,7 +1880,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+     protected void tickConnection() {
+         this.getConnection().tick();
+-        this.botList.networkTick(); // Leaves - fakeplayer
+     }
+ 
+     public void forceGameTimeSynchronization() {
+@@ -3110,16 +3105,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         }
+     }
+ 
+-    // Leaves start - fakeplayer
+-    protected void setBotList(org.leavesmc.leaves.bot.BotList botList) {
+-        this.botList = botList;
+-    }
+-
+-    public org.leavesmc.leaves.bot.BotList getBotList() {
+-        return botList;
+-    }
+-    // Leaves end - fakeplayer
+-
+     private record ReloadableResources(CloseableResourceManager resourceManager, ReloadableServerResources managers) implements AutoCloseable {
+         @Override
+         public void close() {
+diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
+index 81f1128bce6e3138caff9ed9f368dc189f01dd37..17635f3a14e2a58b54a30b03d44b99f603718260 100644
+--- a/net/minecraft/server/PlayerAdvancements.java
++++ b/net/minecraft/server/PlayerAdvancements.java
+@@ -167,7 +167,7 @@ public class PlayerAdvancements {
+ 
+     public boolean award(final AdvancementHolder holder, final String criterion) {
+         // Leaves start - bot can't get advancement
+-        if (player instanceof org.leavesmc.leaves.bot.ServerBot || player instanceof org.leavesmc.leaves.replay.ServerPhotographer) { // Leaves - and photographer
++        if (player instanceof org.leavesmc.leaves.replay.ServerPhotographer) { // Leaves - photographer
+             return false;
+         }
+         // Leaves end - bot can't get advancement
+diff --git a/net/minecraft/server/commands/BanIpCommands.java b/net/minecraft/server/commands/BanIpCommands.java
+index f94f4a8302c9d56b9c23653da8d6fb2cb9b072b5..b06c50beffba038329edc20d8d784b9a95f69a2a 100644
+--- a/net/minecraft/server/commands/BanIpCommands.java
++++ b/net/minecraft/server/commands/BanIpCommands.java
+@@ -41,12 +41,6 @@ public class BanIpCommands {
+             return banIp(source, target, reason);
+         } else {
+             ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(target);
+-            // Leaves start - disable ban
+-            if (player instanceof org.leavesmc.leaves.bot.ServerBot) {
+-                source.sendFailure(Component.literal("Permission denied"));
+-                return 0;
+-            }
+-            // Leaves end - disable ban
+             if (player != null) {
+                 return banIp(source, player.getIpAddress(), reason);
+             } else {
+diff --git a/net/minecraft/server/commands/KickCommand.java b/net/minecraft/server/commands/KickCommand.java
+index c59a2bbcb5c066d30847c4cf04e9b0bf530e3de0..c1a0e33199166056544e0cab78482b9516aa4890 100644
+--- a/net/minecraft/server/commands/KickCommand.java
++++ b/net/minecraft/server/commands/KickCommand.java
+@@ -40,17 +40,9 @@ public class KickCommand {
+             throw ERROR_SINGLEPLAYER.create();
+         }
+ 
+-        boolean hasBot = false; // Leaves - disable kick
+         int count = 0;
+ 
+         for (ServerPlayer player : players) {
+-            // Leaves start - disable kick
+-            if (player instanceof org.leavesmc.leaves.bot.ServerBot) {
+-                source.sendFailure(Component.literal("Permission denied"));
+-                hasBot = true;
+-                continue;
+-            }
+-            // Leaves end - disable kick
+             if (!source.getServer().isSingleplayerOwner(player.nameAndId())) {
+                 player.connection.disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.KICKED); // Paper - kick event cause
+                 source.sendSuccess(() -> Component.translatable("commands.kick.success", player.getDisplayName(), reason), true);
+@@ -59,13 +51,7 @@ public class KickCommand {
+         }
+ 
+         if (count == 0) {
+-            // Leaves start - disable kick
+-            if (hasBot) {
+-                return count;
+-            } else {
+-                throw ERROR_KICKING_OWNER.create();
+-            }
+-            // Leaves end - disable kick
++            throw ERROR_KICKING_OWNER.create();
+         } else {
+             return count;
+         }
+diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
+index 7fc2685ed1399ef87212d0ad5d6d0aa6fc8c176c..c472f9a3a78d0c701c6206fb6888b1c7aa8a7a9c 100644
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -240,7 +240,6 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         this.paperConfigurations.initializeWorldDefaultsConfiguration(this.registryAccess());
+         // Paper end - initialize global and world-defaults configuration
+         // Spigot start
+-        this.setBotList(new org.leavesmc.leaves.bot.BotList(this)); // Leaves - fakeplayer
+         this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
+         // Spigot end
+         this.server.spark.enableEarlyIfRequested(); // Paper - spark
+@@ -258,7 +257,6 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+ 
+         org.leavesmc.leaves.LeavesConfig.init((java.io.File) options.valueOf("leaves-settings")); // Leaves - Server Config
+         org.leavesmc.leaves.bytebuf.internal.InternalBytebufHandler.init(); // Leaves - Bytebuf API
+-        this.getBotList().loadResumeBotInfo(); // Leaves - load resident bot info
+         org.leavesmc.leaves.util.ServerI18nUtil.init(); // Leaves I18n
+ 
+         com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics
+diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
+index 5779d62b5c8379dd02e07e3d5f78cc93664673af..24453f538d5ab0194e11fc7e7a2e574034405237 100644
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -1439,13 +1439,6 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+                     }
+                 } else {
+                     this.removePlayer(player);
+-                    // Leaves start - render bot
+-                    if (this.entity instanceof org.leavesmc.leaves.bot.ServerBot bot) {
+-                        if (bot.needSendFakeData(player)) {
+-                            bot.sendFakeData(player.connection, false);
+-                        }
+-                    }
+-                    // Leaves end - render bot
+                 }
+             }
+         }
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index ab2fa59c2d3856f0d71833ce2f882bc504fd6999..160e4a1bd6884a5808644570cbb86ed3dc2c5510 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -3138,7 +3138,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             if (entity instanceof ServerPlayer player) {
+                 ServerLevel.this.players.add(player);
+                 // Leaves start - skip
+-                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
++                if (!(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
+                     ServerLevel.this.realPlayers.add(player);
+                 }
+                 // Leaves end - skip
+@@ -3212,7 +3212,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             if (entity instanceof ServerPlayer player) {
+                 ServerLevel.this.players.remove(player);
+                 // Leaves start - skip
+-                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
++                if (!(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
+                     ServerLevel.this.realPlayers.remove(player);
+                 }
+                 // Leaves end - skip
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 57e0c3b351e70bd7d954d727ca81933ad03508ce..787c9c636d161e9457abf6481532d280c604c31c 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -215,6 +215,7 @@ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
+ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer { // Paper - rewrite chunk system
++    public org.leavesmc.leaves.bot.ActionPack actionPack; // Sapling - carpet fake player action pack
+     private static final Logger LOGGER = LogUtils.getLogger();
+     public long lastSave = MinecraftServer.currentTick; // Paper - Incremental chunk and player saving
+     private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_XZ = 32;
+@@ -516,6 +517,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         this.bukkitPickUpLoot = true;
+         this.maxHealthCache = this.getMaxHealth();
+         // CraftBukkit end
++        this.actionPack = new org.leavesmc.leaves.bot.ActionPack(this); // Sapling - carpet fake player action pack
+     }
+ 
+     @Override
+@@ -789,6 +791,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+ 
+     @Override
+     public void tick() {
++        this.actionPack.onUpdate(); // Sapling - carpet fake player action pack
+         // CraftBukkit start
+         if (this.joining) {
+             this.joining = false;
+@@ -1393,10 +1396,11 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         }
+ 
+         // Leaves start - spawn invulnerable time
+-        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.spawnInvulnerableTime) {
+-            if (this.spawnInvulnerableTime > 0 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+-                return false;
+-            }
++        // Sapling - carpet fake players inherit vanilla 26.1 spawn invulnerability
++        // (60 ticks) even when the Leaves oldMC toggle is disabled.
++        if ((org.leavesmc.leaves.LeavesConfig.modify.oldMC.spawnInvulnerableTime || this instanceof org.leavesmc.leaves.bot.FakePlayer)
++            && this.spawnInvulnerableTime > 0 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
++            return false;
+         }
+         // Leaves end - spawn invulnerable time
+ 
+@@ -1710,11 +1714,6 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         this.lastSentHealth = -1.0F;
+         this.lastSentFood = -1;
+         this.teleportSpectators(transition, oldLevel);
+-        // Leaves start - bot support
+-        if (org.leavesmc.leaves.LeavesConfig.modify.fakeplayer.enable) {
+-            this.server.getBotList().bots.forEach(bot -> bot.sendFakeDataIfNeed(this, true)); // Leaves - render bot
+-        }
+-        // Leaves end - bot support
+         // CraftBukkit start
+         org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
+         this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
+diff --git a/net/minecraft/server/players/CachedUserNameToIdResolver.java b/net/minecraft/server/players/CachedUserNameToIdResolver.java
+index 3f11fabc3a9beb8942f5f26236dc0bbca3605a18..c531d9fcc720010986ce7e97d4d6bb4801040a1d 100644
+--- a/net/minecraft/server/players/CachedUserNameToIdResolver.java
++++ b/net/minecraft/server/players/CachedUserNameToIdResolver.java
+@@ -123,12 +123,6 @@ public class CachedUserNameToIdResolver implements UserNameToIdResolver {
+ 
+     @Override
+     public Optional<NameAndId> get(final String name) {
+-        // Leaves start - fix bot
+-        org.leavesmc.leaves.bot.ServerBot bot = org.leavesmc.leaves.bot.BotList.INSTANCE.getBotByName(name);
+-        if (bot != null) {
+-            return Optional.of(bot.nameAndId());
+-        }
+-        // Leaves end - fix bot
+         String userName = name.toLowerCase(Locale.ROOT);
+         boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
+         CachedUserNameToIdResolver.GameProfileInfo profileInfo = this.profilesByName.get(userName);
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 48c23be82af8abf74a8a6330ad284a994689f1fa..cf64272e5d12f2f66f36234bd6599472858fd983 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -212,19 +212,6 @@ public abstract class PlayerList {
+ 
+         // org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handlePlayerJoin(player); // Leaves - protocol
+ 
+-        // Leaves start - bot support
+-        if (org.leavesmc.leaves.LeavesConfig.modify.fakeplayer.enable) {
+-            org.leavesmc.leaves.bot.ServerBot bot = this.server.getBotList().getBotByName(player.getScoreboardName());
+-            if (bot != null) {
+-                this.server.getBotList().removeBot(bot, org.leavesmc.leaves.event.bot.BotRemoveEvent.RemoveReason.INTERNAL, player.getBukkitEntity(), false, false);
+-            }
+-            this.server.getBotList().bots.forEach(bot1 -> {
+-                bot1.sendPlayerInfo(player);
+-                bot1.sendFakeDataIfNeed(player, true);
+-            }); // Leaves - render bot
+-        }
+-        // Leaves end - bot support
+-
+         final List<ServerPlayer> onlinePlayers = com.google.common.collect.Lists.newArrayListWithExpectedSize(this.players.size() - 1);
+         for (int i = 0; i < this.players.size(); ++i) {
+             ServerPlayer entityplayer1 = this.players.get(i);
+@@ -275,6 +262,9 @@ public abstract class PlayerList {
+     // Leaves end - replay mod api
+ 
+     public void placeNewPlayer(final Connection connection, final ServerPlayer player, final CommonListenerCookie cookie) {
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) { // Sapling - carpet fake player starting position
++            fakePlayer.fixStartingPosition.run();
++        }
+         player.isRealPlayer = true; // Paper
+         player.loginTime = System.currentTimeMillis(); // Paper - Replace OfflinePlayer#getLastPlayed
+         NameAndId gameProfile = player.nameAndId();
+@@ -286,7 +276,9 @@ public abstract class PlayerList {
+         ServerLevel level = player.level();
+         String address = connection.getLoggableAddress(this.server.logIPs());
+         LevelData levelData = level.getLevelData();
+-        ServerGamePacketListenerImpl playerConnection = new ServerGamePacketListenerImpl(this.server, connection, player, cookie);
++        ServerGamePacketListenerImpl playerConnection = player instanceof org.leavesmc.leaves.bot.FakePlayer // Sapling - carpet fake player connection
++            ? new org.leavesmc.leaves.bot.FakePacketListener(this.server, connection, player, cookie)
++            : new ServerGamePacketListenerImpl(this.server, connection, player, cookie);
+         connection.setupInboundProtocol(
+             GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess()), playerConnection), playerConnection
+         );
+@@ -297,7 +289,7 @@ public abstract class PlayerList {
+         boolean doLimitedCrafting = gameRules.get(GameRules.LIMITED_CRAFTING);
+ 
+             // Leaves start - Bytebuf API
+-            if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) {
++            if (!(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) {
+                 org.leavesmc.leaves.bytebuf.internal.InternalBytebufHandler.updatePlayer(player);
+             }
+             // Leaves end - Bytebuf API
+@@ -376,19 +368,6 @@ public abstract class PlayerList {
+ 
+         org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handlePlayerJoin(player); // Leaves - protocol core
+ 
+-        // Leaves start - bot support
+-        if (org.leavesmc.leaves.LeavesConfig.modify.fakeplayer.enable) {
+-            org.leavesmc.leaves.bot.ServerBot bot = this.server.getBotList().getBotByName(player.getScoreboardName());
+-            if (bot != null) {
+-                this.server.getBotList().removeBot(bot, org.leavesmc.leaves.event.bot.BotRemoveEvent.RemoveReason.INTERNAL, player.getBukkitEntity(), false, false);
+-            }
+-            this.server.getBotList().bots.forEach(bot1 -> {
+-                bot1.sendPlayerInfo(player);
+-                bot1.sendFakeDataIfNeed(player, true);
+-            }); // Leaves - render bot
+-        }
+-        // Leaves end - bot support
+-
+         final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
+ 
+         if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
+@@ -687,7 +666,7 @@ public abstract class PlayerList {
+         player.getAdvancements().clearTriggers();
+         this.players.remove(player);
+         this.realPlayers.remove(player); // Leaves - replay api
+-        this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
++        this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT), player); // Sapling - a shadow player replaces the disconnecting one with the same name
+         this.server.invalidateConsoleCommandData(); // Paper - Console command view
+         this.server.getCustomBossEvents().onPlayerDisconnect(player);
+         UUID uuid = player.getUUID();
+@@ -910,11 +889,6 @@ public abstract class PlayerList {
+             respawnReason
+         ).callEvent();
+         // Paper end
+-        // Leaves start - bot support
+-        if (org.leavesmc.leaves.LeavesConfig.modify.fakeplayer.enable) {
+-            this.server.getBotList().bots.forEach(bot -> bot.sendFakeDataIfNeed(player, true)); // Leaves - render bot
+-        }
+-        // Leaves end - bot support
+ 
+         return player;
+     }
+@@ -1017,16 +991,11 @@ public abstract class PlayerList {
+     }
+ 
+     public String[] getPlayerNamesArray() {
+-        String[] names = new String[this.realPlayers.size() + this.server.getBotList().bots.size()]; // Leaves - fakeplayer support, and skip photographer
++        String[] names = new String[this.realPlayers.size()]; // Leaves - skip photographer
+ 
+-        for (int i = 0; i < this.realPlayers.size(); i++) { // Leaves - only real players
+-            names[i] = this.realPlayers.get(i).getGameProfile().name(); // Leaves - only real players
+-        }
+-        // Leaves start - fakeplayer support
+-        for (int i = this.realPlayers.size(); i < names.length; ++i) { // Leaves - only real players
+-            names[i] = this.server.getBotList().bots.get(i - this.realPlayers.size()).gameProfile.name(); // Leaves - only real players
++        for (int i = 0; i < this.realPlayers.size(); i++) { // Leaves - skip photographer
++            names[i] = this.realPlayers.get(i).getGameProfile().name(); // Leaves - skip photographer
+         }
+-        // Leaves end - fakeplayer support
+ 
+         return names;
+     }
+@@ -1134,14 +1103,7 @@ public abstract class PlayerList {
+     }
+ 
+     public @Nullable ServerPlayer getPlayerByName(String name) {
+-        // Leaves start - fakeplayer support
+-        name = name.toLowerCase(java.util.Locale.ROOT);
+-        ServerPlayer player = this.playersByName.get(name);
+-        if (player == null) {
+-            player = this.server.getBotList().getBotByName(name);
+-        }
+-        return player; // Spigot
+-        // Leaves end - fakeplayer support
++        return this.playersByName.get(name.toLowerCase(java.util.Locale.ROOT)); // Spigot
+     }
+ 
+     public void broadcast(
+@@ -1471,13 +1433,7 @@ public abstract class PlayerList {
+     }
+ 
+     public @Nullable ServerPlayer getPlayer(final UUID uuid) {
+-        // Leaves start - fakeplayer support
+-        ServerPlayer player = this.playersByUUID.get(uuid);
+-        if (player == null) {
+-            player = this.server.getBotList().getBot(uuid);
+-        }
+-        return player;
+-        // Leaves start - fakeplayer support
++        return this.playersByUUID.get(uuid);
+     }
+ 
+     public @Nullable ServerPlayer getPlayer(final String playerName) {
+diff --git a/net/minecraft/server/waypoints/ServerWaypointManager.java b/net/minecraft/server/waypoints/ServerWaypointManager.java
+index 654e7956e7d540842a16d797247b6aa1d5bcd280..b9748a392c9f76e61a1b673085b4dd74c007c70d 100644
+--- a/net/minecraft/server/waypoints/ServerWaypointManager.java
++++ b/net/minecraft/server/waypoints/ServerWaypointManager.java
+@@ -29,11 +29,6 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
+ 
+     @Override
+     public void trackWaypoint(final WaypointTransmitter waypoint) {
+-        // Leaves start - fakeplayer
+-        if (waypoint instanceof org.leavesmc.leaves.bot.ServerBot bot && !bot.getConfigValue(org.leavesmc.leaves.bot.agent.Configs.ENABLE_LOCATOR_BAR)) {
+-            return;
+-        }
+-        // Leaves end - fakeplayer
+         this.waypoints.add(waypoint);
+ 
+         if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
+@@ -67,11 +62,6 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
+     }
+ 
+     public void addPlayer(final ServerPlayer player) {
+-        // Leaves start - fakeplayer
+-        if (player instanceof org.leavesmc.leaves.bot.ServerBot) {
+-            return;
+-        }
+-        // Leaves end - fakeplayer
+         this.players.add(player);
+ 
+         if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
+diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
+index 1eec170675f0567d6537c5516a44f166d5b887c8..5928111d34cc99b1e916243eca1070656c746122 100644
+GIT binary patch
+delta 49
+zcmZoMXffEJ&d6L6Xg^ttQHo_U)6(~oJs9O6j4VcZrZoziCo-0?O>AJ>%+B$b9{`28
+B5Cs4L
+
+delta 48
+zcmZoMXffEJ&d6NkXfRoeQHteG`-9h$Js9O6j4VcZ#^n<eS8ZOvc$sxGJI7ys0J3uu
+AxBvhE
+
+diff --git a/net/minecraft/world/TickRateManager.java b/net/minecraft/world/TickRateManager.java
+index fbd04bd1e21fe5930ad02b7527a72281b5784b3a..b3e652b2a395841091e27912cf7727eafbdef5f3 100644
+--- a/net/minecraft/world/TickRateManager.java
++++ b/net/minecraft/world/TickRateManager.java
+@@ -61,6 +61,13 @@ public class TickRateManager {
+     }
+ 
+     public boolean isEntityFrozen(final Entity entity) {
+-        return !this.runsNormally() && !(entity instanceof Player) && entity.countPlayerPassengers() <= 0;
++        // Sapling start - carpet parity: fake players freeze like entities, not like real players
++        if (this.runsNormally()) return false;
++        if (entity instanceof Player && !(entity instanceof org.leavesmc.leaves.bot.FakePlayer)) return false;
++        for (Entity passenger : entity.getIndirectPassengers()) {
++            if (passenger instanceof Player && !(passenger instanceof org.leavesmc.leaves.bot.FakePlayer)) return false;
++        }
++        return true;
++        // Sapling end
+     }
+ }
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index e8ea933ef7fcb874a62dd159927dcb73aa7169ca..95343deac6e285eac1cebdc466dd149077be9049 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -1461,7 +1461,7 @@ public abstract class Entity
+             int previousRemainingFireTicks = this.getRemainingFireTicks();
+             this.checkInsideBlocks(movements, this.insideEffectCollector);
+             this.insideEffectCollector.applyAndClear(this);
+-            if ((this.isLocalInstanceAuthoritative() || this instanceof org.leavesmc.leaves.bot.ServerBot) && accumulateFallDistace) {  // Leaves - ServerBot needs check fall damage
++            if ((this.isLocalInstanceAuthoritative() || this instanceof org.leavesmc.leaves.bot.FakePlayer) && accumulateFallDistace) {  // Leaves - ServerBot needs check fall damage
+                 double y = 0.0;
+ 
+                 for (Entity.Movement movementPart : movements) {
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index e057188a8b3f9e212e6c464f338dfbf145d77ac6..09546cc52ada366509f661fd10729e916921c912 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -3320,7 +3320,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+     private void travelRidden(final Player controller, final Vec3 selfInput) {
+         Vec3 riddenInput = this.getRiddenInput(controller, selfInput);
+         this.tickRidden(controller, riddenInput);
+-        if (this.canSimulateMovement() || this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.ServerBot) { // Leaves - Fakeplayer
++        if (this.canSimulateMovement() || this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.FakePlayer) { // Leaves - Fakeplayer
+             this.setSpeed(this.getRiddenSpeed(controller));
+             this.travel(riddenInput);
+         } else {
+@@ -4261,7 +4261,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         // Paper start - lag compensate eating
+         // we add 1 to the expected time to avoid lag compensating when we should not
+         final boolean shouldLagCompensate = this.useItem.has(DataComponents.FOOD) && this.eatStartTime != -1 && (System.nanoTime() - this.eatStartTime) > ((1L + this.totalEatTimeTicks) * 50L * (1000L * 1000L));
+-        if ((--this.useItemRemaining == 0 || shouldLagCompensate) && !(this instanceof org.leavesmc.leaves.bot.ServerBot) && !this.level().isClientSide() && !useItem.useOnRelease()) {
++        if ((--this.useItemRemaining == 0 || shouldLagCompensate) && !(this instanceof org.leavesmc.leaves.bot.FakePlayer) && !this.level().isClientSide() && !useItem.useOnRelease()) {
+             this.useItemRemaining = 0;
+             // Paper end - lag compensate eating
+             this.completeUsingItem();
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index e4eb4eaf3a970c5c3b2c604aae14ddf78c36a143..db7d0953e8f967666d5ba3a6726ff87385d8383d 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1301,7 +1301,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+             // Paper end - Configurable sprint interruption on attack
+         }
+ 
+-        if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer && !(serverPlayer instanceof org.leavesmc.leaves.bot.ServerBot) && entity.syncVelocity) { // Leaves - bot knockback
++        if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer && !(serverPlayer instanceof org.leavesmc.leaves.bot.FakePlayer) && entity.syncVelocity) { // Leaves - bot knockback
+             // CraftBukkit start - Add Velocity Event
+             boolean cancelled = false;
+             if (entity instanceof final ServerPlayer directHitPlayer) {
+diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+index 1b9c26743f9e5eae707bdcb7aca07f685096c901..2419a028a4a05b1b30544d75176ccc07612c8739 100644
+--- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
++++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+@@ -271,7 +271,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+             }
+ 
+             this.move(MoverType.SELF, this.getDeltaMovement());
+-        } else if (this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.ServerBot) { // Leaves start - Fakeplayer
++        } else if (this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.FakePlayer) { // Leaves start - Fakeplayer
+             this.floatBoat();
+             this.controlBoat();
+             this.move(MoverType.SELF, this.getDeltaMovement());
+@@ -410,7 +410,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+     // Leaves start - Fakeplayer
+     @Override
+     public net.minecraft.world.entity.MoveSimulationType getMoveSimulationType() {
+-        return this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.ServerBot
++        return this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.FakePlayer
+             ? net.minecraft.world.entity.MoveSimulationType.SERVER_AND_CLIENT
+             : super.getMoveSimulationType();
+     }
+diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
+index b319d42f87d48cd46a33f877f097633daec5a20d..ef01ab748b9476592be083b7429dc09121019a3a 100644
+--- a/net/minecraft/world/item/ItemStack.java
++++ b/net/minecraft/world/item/ItemStack.java
+@@ -479,7 +479,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance, Chang
+                     placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
+                 }
+ 
+-                if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild()) && (!(player instanceof org.leavesmc.leaves.bot.ServerBot))) { // Leaves - Fakeplayer skip this check
++                if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild()) && (!(player instanceof org.leavesmc.leaves.bot.FakePlayer))) { // Leaves - Fakeplayer skip this check
+                     result = InteractionResult.FAIL; // cancel placement
+                     // PAIL: Remove this when MC-99075 fixed
+                     player.containerMenu.forceHeldSlot(hand);
+diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
+index 3d546c86df695e0f7f1d9a94dde1d0033b868a42..139e5377b68327c34197ddf62ab19e46f36c9566 100644
+--- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
++++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
+@@ -47,11 +47,6 @@ public class PhantomSpawner implements CustomSpawner {
+                                         ServerStatsCounter stats = player.getStats();
+                                         int value = Math.clamp(stats.getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)), 1, Integer.MAX_VALUE);
+                                         int dayLength = 24000;
+-                                        // Leaves start - fakeplayer spawn
+-                                        if (player instanceof org.leavesmc.leaves.bot.ServerBot bot && bot.getConfigValue(org.leavesmc.leaves.bot.agent.Configs.SPAWN_PHANTOM)) {
+-                                            value = Math.max(bot.notSleepTicks, 1);
+-                                        }
+-                                        // Leaves end - fakeplayer spawn
+                                         if (random.nextInt(value) >= level.paperConfig().entities.behavior.playerInsomniaStartTicks) { // Paper - Ability to control player's insomnia and phantoms
+                                             BlockPos spawnPos = playerPos.above(20 + random.nextInt(15))
+                                                 .east(-10 + random.nextInt(21))

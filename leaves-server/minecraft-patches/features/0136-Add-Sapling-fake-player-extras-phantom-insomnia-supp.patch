@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Tue, 24 Nov 2026 13:25:41 +0800
+Subject: [PATCH] Add Sapling fake player extras: phantom insomnia support
+
+
+diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
+index 139e5377b68327c34197ddf62ab19e46f36c9566..d794bd0f3a836732a074bf1947b466767ee28608 100644
+--- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
++++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
+@@ -46,6 +46,14 @@ public class PhantomSpawner implements CustomSpawner {
+                                     if (difficulty.isHarderThan(random.nextFloat() * 3.0F)) {
+                                         ServerStatsCounter stats = player.getStats();
+                                         int value = Math.clamp(stats.getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)), 1, Integer.MAX_VALUE);
++                                        // Sapling start - fake player insomnia (restored Leaves spawn-phantom)
++                                        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) {
++                                            if (!org.leavesmc.leaves.bot.BotSettings.spawnPhantom()) {
++                                                continue;
++                                            }
++                                            value = Math.clamp(fakePlayer.notSleepTicks, 1, Integer.MAX_VALUE);
++                                        }
++                                        // Sapling end
+                                         int dayLength = 24000;
+                                         if (random.nextInt(value) >= level.paperConfig().entities.behavior.playerInsomniaStartTicks) { // Paper - Ability to control player's insomnia and phantoms
+                                             BlockPos spawnPos = playerPos.above(20 + random.nextInt(15))
