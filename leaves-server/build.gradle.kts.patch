@@ -1,6 +1,6 @@
 --- a/paper-server/build.gradle.kts
 +++ b/paper-server/build.gradle.kts
-@@ -1,43 +_,48 @@
+@@ -1,43 +_,56 @@
 -import io.papermc.fill.model.BuildChannel
  import io.papermc.paperweight.attribute.DevBundleOutput
  import io.papermc.paperweight.util.*
@@ -31,7 +31,10 @@
 -    minecraftVersion = providers.gradleProperty("mcVersion")
 +    minecraftVersion = rootProject.providers.gradleProperty("mcVersion") // Leaves - build change
      gitFilePatches = false
- 
++    // Sapling - publish artifacts under the fork's name
++    bundlerJarName = "sapling"
++    base.archivesName = "sapling-server"
++
 +    // Leaves start - build change
 +    val leaves = forks.register("leaves") {
 +        upstream.patchDir("paperServer") {
@@ -43,7 +46,7 @@
 +    }
 +    activeFork = leaves
 +    // Leaves end - build change
-+
+ 
      //updatingMinecraft {
      //    oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
      //}
@@ -51,8 +54,11 @@
  
 -paperCheckstyle {
 -    directoriesToSkipFile = layout.projectDirectory.file(".checkstyle/ignored_directories.txt")
--}
--
++// Sapling - name the runnable release jar after the fork (drop the launcher suffix)
++tasks.named<io.papermc.paperweight.tasks.CreateLeavesclipJar>("createLeavesclipJar") {
++    outputZip.set(layout.buildDirectory.file("libs/sapling-${project.version}.jar"))
+ }
+ 
  tasks.generateDevelopmentBundle {
      libraryRepositories.addAll(
          "https://repo.maven.apache.org/maven2/",
@@ -137,18 +143,18 @@
          attributes(
              "Main-Class" to "org.bukkit.craftbukkit.Main",
 -            "Implementation-Title" to "Paper",
-+            "Implementation-Title" to "Leaves", // Leaves - build change
++            "Implementation-Title" to "Sapling", // Sapling - build change
              "Implementation-Version" to implementationVersion,
              "Implementation-Vendor" to date,
 -            "Specification-Title" to "Paper",
-+            "Specification-Title" to "Leaves", // Leaves - build change
++            "Specification-Title" to "Sapling", // Sapling - build change
              "Specification-Version" to project.version,
 -            "Specification-Vendor" to "Paper Team",
 -            "Brand-Id" to "papermc:paper",
 -            "Brand-Name" to "Paper",
-+            "Specification-Vendor" to "Leaves Team", // Leaves - build change
-+            "Brand-Id" to "leavesmc:leaves", // Leaves - build change
-+            "Brand-Name" to "Leaves", // Leaves - build change
++            "Specification-Vendor" to "Sapling Team", // Sapling - build change
++            "Brand-Id" to "leavesmc:leaves", // Sapling - keep Leaves brand id for plugin compatibility
++            "Brand-Name" to "Sapling", // Sapling - build change
              "Build-Number" to (build ?: ""),
              "Build-Time" to buildTime.toString(),
              "Git-Branch" to gitBranch,
@@ -233,22 +239,14 @@
  tasks.registerRunTask("runBundler") {
      description = "Spin up a test server from the Mojang mapped bundler jar"
 -    runClasspath.from(tasks.createBundlerJar.flatMap { it.outputZip })
-+    classpath(tasks.createBundlerJar.flatMap { it.outputZip })
-     mainClass.set(null as String?)
- }
+-    mainClass.set(null as String?)
+-}
 -tasks.registerRunTask("runPaperclip") {
 -    description = "Spin up a test server from the Mojang mapped Paperclip jar"
 -    runClasspath.from(tasks.createPaperclipJar.flatMap { it.outputZip })
-+
-+// Leaves start - build change
-+tasks.registerRunTask("runLeavesclip") {
-+    description = "Spin up a test server from the Mojang mapped Leavesclip jar"
-+    systemProperty("leavesclip.enable.mixin", true)
-+    classpath(tasks.createLeavesclipJar.flatMap { it.outputZip })
-     mainClass.set(null as String?)
- }
-+// Leaves end - build change
- 
+-    mainClass.set(null as String?)
+-}
+-
 -fill {
 -    project("paper")
 -    versionFamily(paperweight.minecraftVersion.map { it.split(".", "-").takeWhile { part -> part.toIntOrNull() != null }.take(2).joinToString(".") })
@@ -264,10 +262,24 @@
 -            }
 -        }
 -    }
+-}
++    classpath(tasks.createBundlerJar.flatMap { it.outputZip })
++    mainClass.set(null as String?)
++}
++
++// Leaves start - build change
++tasks.registerRunTask("runLeavesclip") {
++    description = "Spin up a test server from the Mojang mapped Leavesclip jar"
++    systemProperty("leavesclip.enable.mixin", true)
++    classpath(tasks.createLeavesclipJar.flatMap { it.outputZip })
++    mainClass.set(null as String?)
++}
++// Leaves end - build change
++
 +// Leaves start - create config file
 +tasks.registerRunTask("createLeavesConfig") {
 +    description = "Create a new leaves.yml"
 +    mainClass = "org.leavesmc.leaves.config.GlobalConfigCreator"
 +    classpath(sourceSets.main.map { it.runtimeClasspath })
- }
++}
 +// Leaves end - create config file

@@ -1,6 +1,6 @@
 --- a/paper-api/build.gradle.kts
 +++ b/paper-api/build.gradle.kts
-@@ -1,25 +_,14 @@
+@@ -1,11 +_,9 @@
 -import io.papermc.paperweight.checkstyle.JavadocTag
  import paper.libs.com.google.gson.Gson
  
@@ -12,10 +12,10 @@
  }
  
  java {
-     withSourcesJar()
+@@ -13,15 +_,6 @@
      withJavadocJar()
  }
--
+ 
 -val projectCustomJavadocTags = setOf(
 -    JavadocTag("apiNote", "a", "API Note:"),
 -)
@@ -24,9 +24,13 @@
 -    customJavadocTags = projectCustomJavadocTags
 -    directoriesToSkipFile = layout.projectDirectory.file(".checkstyle/ignored_directories.txt")
 -}
- 
+-
  val annotationsVersion = "26.1.0"
-@@ -105,22 +_,33 @@
+ val adventureVersion = "5.2.0"
+ val bungeeCordChatVersion = "1.21-R0.2-deprecated+build.21"
+@@ -101,24 +_,35 @@
+     testImplementation("org.ow2.asm:asm-tree:9.11.1")
+     mockitoAgent("org.mockito:mockito-core:5.22.0") { isTransitive = false } // configure mockito agent that is needed in newer java versions
      testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
 -
 -    // checkstyle
@@ -46,30 +50,28 @@
          java {
              srcDir(generatedDir)
 +            srcDir(file("../paper-api/src/main/java"))
-         }
++        }
 +        resources {
 +            srcDir(file("../paper-api/src/main/resources"))
 +        }
-     }
++    }
 +    test {
 +        java {
 +            srcDir(file("../paper-api/src/test/java"))
 +        }
 +        resources {
 +            srcDir(file("../paper-api/src/test/resources"))
-+        }
-+    }
+         }
+     }
  }
 +// Leaves end - build change
  
  val outgoingVariants = arrayOf("runtimeElements", "apiElements", "sourcesElements", "javadocElements")
  val mainCapability = "${project.group}:${project.name}:${project.version}"
-@@ -181,7 +_,17 @@
-     outputFile.set(layout.buildDirectory.file("apiVersioning.json"))
-     projectVersion.set(project.version.toString())
+@@ -181,6 +_,16 @@
      apiVersion.set(rootProject.providers.gradleProperty("apiVersion"))
-+}
-+
+ }
+ 
 +// Leaves start - hide irrelevant compilation warnings
 +tasks.withType<JavaCompile> {
 +    val compilerArgs = options.compilerArgs
@@ -77,12 +79,13 @@
 +    compilerArgs.add("-Xlint:-removal")
 +    compilerArgs.add("-Xlint:-dep-ann")
 +    compilerArgs.add("--add-modules=jdk.incubator.vector") // Leaves - SIMD support
- }
++}
 +// Leaves end - hide irrelevant compilation warnings
- 
++
  tasks.jar {
      from(generateApiVersioningFile.flatMap { it.outputFile })
-@@ -200,7 +_,7 @@
+ }
+@@ -193,7 +_,7 @@
  
  tasks.withType<Javadoc>().configureEach {
      val options = options as StandardJavadocDocletOptions
@@ -91,14 +94,16 @@
      options.use()
      options.isDocFilesSubDirs = true
      options.links(
-@@ -216,5 +_,5 @@
+@@ -208,7 +_,7 @@
+         "https://logging.apache.org/log4j/2.x/javadoc/log4j-api/",
          "https://www.javadocs.dev/org.apache.maven.resolver/maven-resolver-api/1.7.3",
      )
 -    options.tags(projectCustomJavadocTags.map { it.toOptionString() })
 +    options.tags("apiNote:a:API Note:") // Leaves - strip paper-checkstyle
  
      inputs.files(javadocSourcepath).ignoreEmptyDirectories().withPropertyName(javadocSourcepath.name + "-configuration")
-@@ -227,16 +_,18 @@
+     val javadocSourcepathElements = javadocSourcepath.elements
+@@ -220,16 +_,18 @@
      }
  
      // workaround for https://github.com/gradle/gradle/issues/4046
