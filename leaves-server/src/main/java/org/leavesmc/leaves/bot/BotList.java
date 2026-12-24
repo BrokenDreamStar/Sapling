@@ -198,6 +198,7 @@ public class BotList {
         this.bots.add(bot);
         this.botsByLowerName.put(bot.getScoreboardName().toLowerCase(Locale.ROOT), bot);
         this.botsByUUID.put(bot.getUUID(), bot);
+        this.server.invalidateConsoleCommandData();
 
         bot.suppressTrackerForLogin = true;
         world.addNewPlayer(bot);
@@ -289,6 +290,7 @@ public class BotList {
         if (bot1 == bot) {
             this.botsByUUID.remove(uuid);
         }
+        this.server.invalidateConsoleCommandData();
 
         bot.removeTab();
         ClientboundRemoveEntitiesPacket packet = new ClientboundRemoveEntitiesPacket(bot.getId());
