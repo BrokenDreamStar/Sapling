@@ -342,7 +342,7 @@ index 205e9a15fa9af3dfb2a16f8414401077b12cc37d..83990c3e883ead443f4619d5af2641b9
          this.mapUpdateTick++;
          if (this.subscribedMaps.isEmpty()) {
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b927281e4 100644
+index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..7a4dc3313c500a9b153e18fe917961c7fbdcdee5 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -130,6 +130,7 @@ public abstract class PlayerList {
@@ -484,8 +484,8 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
 +        this.realPlayers.add(player); // Leaves - replay api
          this.playersByName.put(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT), player); // Spigot
          this.playersByUUID.put(player.getUUID(), player);
-         // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
-@@ -430,6 +549,7 @@ public abstract class PlayerList {
+         this.server.invalidateConsoleCommandData(); // Paper - Console command view
+@@ -432,6 +551,7 @@ public abstract class PlayerList {
      }
  
      protected void save(final ServerPlayer player) {
@@ -493,7 +493,7 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
          if (!player.getBukkitEntity().isPersistent()) return; // CraftBukkit
          player.lastSave = MinecraftServer.currentTick; // Paper - Incremental chunk and player saving
          this.playerIo.save(player);
-@@ -444,6 +564,47 @@ public abstract class PlayerList {
+@@ -446,6 +566,47 @@ public abstract class PlayerList {
          }
      }
  
@@ -511,7 +511,7 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
 +
 +        if (this.collideRuleTeamName != null) {
 +            final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-+            final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
++            final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
 +            if (entityplayer.getTeam() == team && team != null) {
 +                scoreBoard.removePlayerFromTeam(entityplayer.getScoreboardName(), team);
 +            }
@@ -541,15 +541,15 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
      public net.kyori.adventure.text.@Nullable Component remove(final ServerPlayer player) { // Paper - return Component
          // Paper start - Fix kick event leave message not being sent
          return this.remove(player, net.kyori.adventure.text.Component.translatable("multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW, io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage ? player.getBukkitEntity().displayName() : io.papermc.paper.adventure.PaperAdventure.asAdventure(player.getDisplayName())));
-@@ -516,6 +677,7 @@ public abstract class PlayerList {
+@@ -518,6 +679,7 @@ public abstract class PlayerList {
          player.retireScheduler(); // Paper - Folia schedulers
          player.getAdvancements().clearTriggers();
          this.players.remove(player);
 +        this.realPlayers.remove(player); // Leaves - replay api
          this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
+         this.server.invalidateConsoleCommandData(); // Paper - Console command view
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
-         UUID uuid = player.getUUID();
-@@ -845,14 +1007,14 @@ public abstract class PlayerList {
+@@ -848,14 +1010,14 @@ public abstract class PlayerList {
      }
  
      public String[] getPlayerNamesArray() {
@@ -569,7 +569,7 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
          }
          // Leaves end - fakeplayer support
  
-@@ -919,7 +1081,7 @@ public abstract class PlayerList {
+@@ -922,7 +1084,7 @@ public abstract class PlayerList {
  
      // Paper start - whitelist verify event / login event
      public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
@@ -578,7 +578,7 @@ index c8c2c9720c8eca0d3ce7c983307d382f8bbc792e..bacceacd2af15ea1e3b506f2ee16a88b
          final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
              new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
              io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-@@ -1333,7 +1495,7 @@ public abstract class PlayerList {
+@@ -1336,7 +1498,7 @@ public abstract class PlayerList {
          // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
          //     playerAdvancements.reload(this.server.getAdvancements());
          // }
