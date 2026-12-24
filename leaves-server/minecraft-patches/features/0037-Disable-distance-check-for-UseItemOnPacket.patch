@@ -5,10 +5,10 @@ Subject: [PATCH] Disable distance check for UseItemOnPacket
 
 
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index eb59843daecf8173f0cab8041db51750d24b95b0..f1a0c34d7cd1ed79a7bcdb5126679526fd6a83a0 100644
+index afccd92db78b9b5ccfffc74e01d7a18150bba696..2ab4e32eaf1683387720054c304dcf2815dd3bed 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -2172,7 +2172,7 @@ public class ServerGamePacketListenerImpl
+@@ -2175,7 +2175,7 @@ public class ServerGamePacketListenerImpl
                  if (this.player.isWithinBlockInteractionRange(pos, 1.0)) {
                      Vec3 distance = location.subtract(Vec3.atCenterOf(pos));
                      double limit = 1.0000001;

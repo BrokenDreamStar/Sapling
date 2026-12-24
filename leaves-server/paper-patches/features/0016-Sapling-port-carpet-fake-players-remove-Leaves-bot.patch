@@ -5,10 +5,10 @@ Subject: [PATCH] Sapling: port carpet fake players, remove Leaves bot
 
 
 diff --git a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
-index cada376607f03da0e23005498c5c2fdefbf8f2b8..ae56dd9fac8ae38659b4843406597becf12c4622 100644
+index c299e4195bed169c36efa75bf25095305471c883..82a340d8bad9ab27d24d574d0e673ae03eb75268 100644
 --- a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
 +++ b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
-@@ -42,21 +42,11 @@ class PaperEventManager {
+@@ -41,21 +41,11 @@ class PaperEventManager {
          }
  
          // Leaves start - skip bot
@@ -32,10 +32,10 @@ index cada376607f03da0e23005498c5c2fdefbf8f2b8..ae56dd9fac8ae38659b4843406597bec
          RegisteredListener[] listeners = handlers.getRegisteredListeners();
  
 diff --git a/src/main/java/org/bukkit/craftbukkit/CraftRegionAccessor.java b/src/main/java/org/bukkit/craftbukkit/CraftRegionAccessor.java
-index d75b4ecb24f2ea42afc82ac255775d8f35121fe5..5339ff469a38d35e72ea7227503a84395462f84a 100644
+index 1834fadd616f91ac0f79725fb4b5ccf075ccb9f3..124420f4adf0bd27e9b84b81f9d5e10eeab2d7e0 100644
 --- a/src/main/java/org/bukkit/craftbukkit/CraftRegionAccessor.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftRegionAccessor.java
-@@ -373,7 +373,6 @@ public abstract class CraftRegionAccessor implements RegionAccessor {
+@@ -294,7 +294,6 @@ public abstract class CraftRegionAccessor implements RegionAccessor {
      @SuppressWarnings("unchecked")
      public <T extends Entity> T addEntity(T entity) {
          Preconditions.checkArgument(!entity.isInWorld(), "Entity has already been added to a world");
@@ -44,10 +44,10 @@ index d75b4ecb24f2ea42afc82ac255775d8f35121fe5..5339ff469a38d35e72ea7227503a8439
          if (nmsEntity.level() != this.getHandle().getLevel()) {
              throw new IllegalArgumentException(entity + " wasn't created with this world, you must create the entity with the world you want to add it to.");
 diff --git a/src/main/java/org/bukkit/craftbukkit/CraftServer.java b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-index 5c28c977ee40af4360e638c3adaa7184e5f43a1a..ba7d484dbbf1c5cb8ca20589e4aa9b77e606fef6 100644
+index 6ec1db80531a5e58290dde060cccb736760d4d61..2d92212fc195aae93de90d45f5bdbee6d2b49238 100644
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-@@ -303,7 +303,6 @@ public final class CraftServer implements Server {
+@@ -287,7 +287,6 @@ public final class CraftServer implements Server {
      private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer;
      public final io.papermc.paper.SparksFly spark;
      private final ServerConfiguration serverConfig = new PaperServerConfiguration();
@@ -55,7 +55,7 @@ index 5c28c977ee40af4360e638c3adaa7184e5f43a1a..ba7d484dbbf1c5cb8ca20589e4aa9b77
      private final org.leavesmc.leaves.entity.photographer.CraftPhotographerManager photographerManager = new org.leavesmc.leaves.entity.photographer.CraftPhotographerManager(); // Leaves
  
      // Paper start - Folia region threading API
-@@ -488,7 +487,6 @@ public final class CraftServer implements Server {
+@@ -467,7 +466,6 @@ public final class CraftServer implements Server {
          datapackManager = new io.papermc.paper.datapack.PaperDatapackManager(console.getPackRepository()); // Paper
          this.spark = new io.papermc.paper.SparksFly(this); // Paper - spark
          org.leavesmc.leaves.protocol.core.LeavesProtocolManager.init(); // Leaves - protocol
@@ -63,7 +63,7 @@ index 5c28c977ee40af4360e638c3adaa7184e5f43a1a..ba7d484dbbf1c5cb8ca20589e4aa9b77
      }
  
      public boolean getCommandBlockOverride(String command) {
-@@ -2976,13 +2974,6 @@ public final class CraftServer implements Server {
+@@ -2988,13 +2986,6 @@ public final class CraftServer implements Server {
      }
      // Leaves end - Feature API
  
@@ -78,10 +78,10 @@ index 5c28c977ee40af4360e638c3adaa7184e5f43a1a..ba7d484dbbf1c5cb8ca20589e4aa9b77
      @Override
      public org.leavesmc.leaves.entity.photographer.CraftPhotographerManager getPhotographerManager() {
 diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
-index b481889b6b171eee3acd6e7f8684541006ccb8ca..f4ac8ee6a588ed464c8f3f65a4d72af68a219cc9 100644
+index 687e5f17482acecf7d3a152c269ece01bc58864a..5c04c155ea70d815d5bd12fadbf249a2dff7b77f 100644
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
-@@ -122,7 +122,6 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
+@@ -139,7 +139,6 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
              return new CraftHumanEntity(server, (net.minecraft.world.entity.player.Player) entity);
          }
  
@@ -90,10 +90,10 @@ index b481889b6b171eee3acd6e7f8684541006ccb8ca..f4ac8ee6a588ed464c8f3f65a4d72af6
  
          // Special case complex part, since there is no extra entity type for them
 diff --git a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-index ac6e81f26f6336cfdd32960c431fbe34b30f4275..f8265705bd0d7879dda87e14b5318d51c1fb6e7f 100644
+index 7c5b8f0a2c881b4b089f763f9ae990b68ba7645a..c8d4b990c4434bc62a8e0b7772ba89c5f033b55c 100644
 --- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-@@ -1004,11 +1004,7 @@ public class CraftEventFactory {
+@@ -1021,11 +1021,7 @@ public class CraftEventFactory {
          event.setKeepInventory(keepInventory);
          event.setKeepLevel(victim.keepLevel); // SPIGOT-2222: pre-set keepLevel
          populateFields(victim, event); // Paper - make cancellable

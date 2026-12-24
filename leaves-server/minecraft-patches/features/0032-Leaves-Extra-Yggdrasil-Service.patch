@@ -5,7 +5,7 @@ Subject: [PATCH] Leaves Extra Yggdrasil Service
 
 
 diff --git a/net/minecraft/server/Main.java b/net/minecraft/server/Main.java
-index aa7f2ba4d931f98ce15c52dc2b99f07504149582..0acf415f9391545d5ab69fbe5c3b1c58daf49b4f 100644
+index a6d9b95c42926754acd2e54e7af7ade3f7d2c322..13ca472ed255ce6aba8a67a7ff99e9958f4ea976 100644
 --- a/net/minecraft/server/Main.java
 +++ b/net/minecraft/server/Main.java
 @@ -190,7 +190,7 @@ public class Main {
@@ -18,10 +18,10 @@ index aa7f2ba4d931f98ce15c52dc2b99f07504149582..0acf415f9391545d5ab69fbe5c3b1c58
              ManagementServer jsonRpcServer = JsonRpc.create(settings, notificationManager);
              String levelName = Optional.ofNullable((String) options.valueOf("world")).orElse(settings.getProperties().levelName); // CraftBukkit
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 45087c8da75b04c6afa3994e9d220c36ba14e137..fb63efda791718fa934cd968e6adb3bb3bdf1da3 100644
+index ed4d077cf62d58ae7b79385b43be70bed72d6873..c3a4e998ba5eadc099156ec2fb4718f06cf3590d 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -252,7 +252,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -254,7 +254,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      private boolean isDemo;
      private volatile boolean isReady;
      private long lastOverloadWarningNanos;

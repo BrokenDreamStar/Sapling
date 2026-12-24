@@ -6,10 +6,10 @@ Subject: [PATCH] MC Technical Survival Mode
 Will automatically overwrite some configuration after startup
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 40f6c62ecef4745dc3c45204a2f237069f9a45a6..68ed2ae421c188f2047a9386d19341bde5dbbd65 100644
+index 303656dcb3f2e87ccbbb835a8f2fe84c83db5967..7e30482583d495a6617ed78e9f9460d0ab5cb47d 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1819,7 +1819,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1825,7 +1825,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
      public boolean isInvulnerableTo(final ServerLevel level, final DamageSource source) {
          // Paper start - disable player cramming
          return (super.isInvulnerableTo(level, source) || this.isChangingDimension() && !source.is(DamageTypes.ENDER_PEARL) || !this.connection.hasClientLoaded())
@@ -19,7 +19,7 @@ index 40f6c62ecef4745dc3c45204a2f237069f9a45a6..68ed2ae421c188f2047a9386d19341bd
      }
  
 diff --git a/net/minecraft/world/entity/ai/behavior/AcquirePoi.java b/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
-index e2eb02d8a0a9481be2308c9052582591bc4f9850..ae8512e3aa1371f4a98536af12e2d9701cc3d6c4 100644
+index 019a5cbef59465147cbc59e2b8580624cac379e8..b2ff2551f3fc8c0e2f6b5444d124ee01533c4e10 100644
 --- a/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
 +++ b/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
 @@ -78,7 +78,7 @@ public class AcquirePoi {
@@ -45,7 +45,7 @@ index f846a219726b137272e8d9ed1fca221f52cf3129..3c667a6c940af7350646cec5d2097cf7
                  || ((ServerLevel) this.level()).getDragonFight() == null
                  || ((ServerLevel) this.level()).getDragonFight().respawnStage == null
 diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
-index df35f161c3e487872075a5833463e9b12914a2b5..c44e02c9151e03ae3f53b0ef113d1b54eb2bae55 100644
+index d0961a772aef797c9374af28c15282ff9761d9c9..82dd3a28bfeb4ec455e43b70fc8bd01f1009f998 100644
 --- a/net/minecraft/world/entity/item/PrimedTnt.java
 +++ b/net/minecraft/world/entity/item/PrimedTnt.java
 @@ -105,7 +105,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
@@ -84,10 +84,10 @@ index cfc5d310bb3c8c13922bb6a5c2138650005ed5f1..27588b906682a415fc69fd8063bc982f
                  }
                  // Paper end - Fix bees aging inside; use exitTickCounter to keep actual bee life
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 8941fe049dd4b4ccc8b6695ce6a1dceab4678b13..584f0dd5b37f8dc4247fe6d78fa8e2cc414af83e 100644
+index b7601c1366f5a23beedd803103a999aae7f7011c..d9dab4b9fcfd1df43a4db7bfc2faf4382e048c5c 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -266,7 +266,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -268,7 +268,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
                  origItemStack.setCount(originalItemCount);
              }
          }
@@ -96,9 +96,9 @@ index 8941fe049dd4b4ccc8b6695ce6a1dceab4678b13..584f0dd5b37f8dc4247fe6d78fa8e2cc
              hopper.setCooldown(level.spigotConfig.hopperTransfer);
          }
          return false;
-@@ -307,7 +307,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -314,7 +314,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          }
-         origItemStack.setCount(originalItemCount);
+         updatedContainer.setChanged();
  
 -        if (level.paperConfig().hopper.cooldownWhenFull) {
 +        if (level.paperConfig().hopper.cooldownWhenFull && !org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode) { // Leaves - mc technical survival mode

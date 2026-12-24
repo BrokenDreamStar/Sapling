@@ -5,10 +5,10 @@ Subject: [PATCH] Bow infinity fix
 
 
 diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
-index 0e3faa10defc52b65497a7542164315d3efd32f1..507a12f558a1d6d82f1952f8420857c01d8bee41 100644
+index 6a50a542e601135909f8f3f7ceea85575379cfd5..4b672acb4b6f49fbd573018f435aa00e68420112 100644
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
-@@ -2103,8 +2103,10 @@ public abstract class Player extends Avatar implements ContainerUser {
+@@ -2150,8 +2150,10 @@ public abstract class Player extends Avatar implements ContainerUser {
              }
          }
  

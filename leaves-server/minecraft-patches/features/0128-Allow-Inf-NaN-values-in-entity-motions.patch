@@ -5,10 +5,10 @@ Subject: [PATCH] Allow Inf NaN values in entity motions
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b5e62215a 100644
+index 85341ca9de00f91198341271cec6ed5a702f4f00..6cf7a3b8b3537327ade923a35578ac3abf319ddc 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -2528,7 +2528,7 @@ public abstract class Entity
+@@ -2534,7 +2534,7 @@ public abstract class Entity
      }
  
      public void push(final Vec3 impulse) {
@@ -17,7 +17,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              this.push(impulse.x, impulse.y, impulse.z);
          }
      }
-@@ -2544,7 +2544,7 @@ public abstract class Entity
+@@ -2550,7 +2550,7 @@ public abstract class Entity
  
      public void push(final double xa, final double ya, final double za, @Nullable Entity pushingEntity) {
          // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
@@ -26,7 +26,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              // Paper start - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
              org.bukkit.util.Vector delta = new org.bukkit.util.Vector(xa, ya, za);
              if (pushingEntity != null) {
-@@ -2757,13 +2757,17 @@ public abstract class Entity
+@@ -2763,13 +2763,17 @@ public abstract class Entity
              output.store("Motion", Vec3.CODEC, this.getDeltaMovement());
              // CraftBukkit start - Checking for NaN pitch/yaw and resetting to zero
              // TODO: make sure this is the best way to address this.
@@ -49,7 +49,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              // CraftBukkit end
              output.store("Rotation", Vec2.CODEC, new Vec2(this.getYRot(), this.getXRot()));
              output.putDouble("fall_distance", this.fallDistance);
-@@ -5128,7 +5132,7 @@ public abstract class Entity
+@@ -5130,7 +5134,7 @@ public abstract class Entity
      }
  
      public void setDeltaMovement(final Vec3 deltaMovement) {
@@ -58,7 +58,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              synchronized (this.posLock) { // Paper - detailed watchdog information
              this.deltaMovement = deltaMovement;
              } // Paper - detailed watchdog information
-@@ -5136,7 +5140,7 @@ public abstract class Entity
+@@ -5138,7 +5142,7 @@ public abstract class Entity
      }
  
      public void addDeltaMovement(final Vec3 momentum) {
@@ -67,7 +67,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              this.setDeltaMovement(this.getDeltaMovement().add(momentum));
          }
      }
-@@ -5361,7 +5365,7 @@ public abstract class Entity
+@@ -5363,7 +5367,7 @@ public abstract class Entity
      }
  
      public void setYRot(final float yRot) {
@@ -76,7 +76,7 @@ index 76f5cf941a53d8de950ebe524ecddf050df7c4ae..38f61132dede1d69c1286603da540a7b
              Util.logAndPauseIfInIde("Invalid entity rotation: " + yRot + ", discarding.");
          } else {
              this.yRot = yRot;
-@@ -5373,7 +5377,7 @@ public abstract class Entity
+@@ -5375,7 +5379,7 @@ public abstract class Entity
      }
  
      public void setXRot(final float xRot) {

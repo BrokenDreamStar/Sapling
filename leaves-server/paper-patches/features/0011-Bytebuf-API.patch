@@ -5,10 +5,10 @@ Subject: [PATCH] Bytebuf API
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/CraftServer.java b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-index 6d0eb7c55856aff671204ddf390b2a1123b1441a..36f47ba41357773ef0b40b4a90040eec1756f7a8 100644
+index c3f4834e3a6fa4cfc5e27196a8cab85bfef2797e..3996c5e25369f6c6ac23ac62af84abcfb58efcb5 100644
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-@@ -418,6 +418,8 @@ public final class CraftServer implements Server {
+@@ -399,6 +399,8 @@ public final class CraftServer implements Server {
  
          CraftRegistry.setMinecraftRegistry(console.registryAccess());
  
@@ -17,7 +17,7 @@ index 6d0eb7c55856aff671204ddf390b2a1123b1441a..36f47ba41357773ef0b40b4a90040eec
          if (!Main.useConsole) {
              this.getLogger().info("Console input is disabled due to --noconsole command argument");
          }
-@@ -2970,4 +2972,11 @@ public final class CraftServer implements Server {
+@@ -2992,4 +2994,11 @@ public final class CraftServer implements Server {
          return photographerManager;
      }
      // Leaves end - replay mod api
@@ -30,10 +30,10 @@ index 6d0eb7c55856aff671204ddf390b2a1123b1441a..36f47ba41357773ef0b40b4a90040eec
 +    // Leaves end - Bytebuf API
  }
 diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-index de83cbc631536aba76733e7cac0ea6b6780e3c14..e8da6f28df74145a99c20b6313b0cfad4fd7b512 100644
+index ad0b2210dc9da23495c7dff301f9743bb6a693b8..e4677f33dc19094012e3d354db9f5cb3cf212d55 100644
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-@@ -3402,4 +3402,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -3405,4 +3405,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
      public PlayerPostEffects postEffects() {
          return new PaperPlayerPostEffects(this.getHandle());
      }

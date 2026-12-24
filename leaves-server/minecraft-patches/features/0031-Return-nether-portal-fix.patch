@@ -6,10 +6,10 @@ Subject: [PATCH] Return nether portal fix
 This patch is powered by NetherPortalFix(https://github.com/TwelveIterationMods/NetherPortalFix)
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 68ed2ae421c188f2047a9386d19341bde5dbbd65..b08de9882178f47cf145cb41866595ad789a9c67 100644
+index 7e30482583d495a6617ed78e9f9460d0ab5cb47d..a433eb82820a5c74fd782c300769f1c5814a3341 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1628,6 +1628,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1634,6 +1634,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
          this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
          // CraftBukkit end
@@ -30,10 +30,10 @@ index 68ed2ae421c188f2047a9386d19341bde5dbbd65..b08de9882178f47cf145cb41866595ad
          if (this.isBlocking()) {
              this.stopUsingItem();
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 4472fd1b6f65f43d274caa717a0dd3240b94213e..c1381c68c000649da16b19615da6e2c1df2399a7 100644
+index 94fd6aea3206a281fe91480d6a275fe1dde29cf7..e8e5a41b280f42809ec8711e196d29c82276b779 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -713,6 +713,18 @@ public abstract class PlayerList {
+@@ -714,6 +714,18 @@ public abstract class PlayerList {
          // It's possible for respawn to be in a diff dimension
          if (fromLevel != level) {
              new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), fromLevel.getWorld()).callEvent();
@@ -53,7 +53,7 @@ index 4472fd1b6f65f43d274caa717a0dd3240b94213e..c1381c68c000649da16b19615da6e2c1
          }
  
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 715e030a4e3d588c2cb7dc95daf7cfd4b6a84ee5..c5360fdc6157af8ef5d4aa3ca06fa4b1ff44a0c9 100644
+index 6537f07a9b2765bcb52c2ab2a78d8753fef7cc44..b2c95c18ad91e0f858e791ff0939bf20bd0bf4bd 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
 @@ -276,7 +276,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
@@ -63,7 +63,7 @@ index 715e030a4e3d588c2cb7dc95daf7cfd4b6a84ee5..c5360fdc6157af8ef5d4aa3ca06fa4b1
 -    private BlockPos lastPos;
 +    public BlockPos lastPos; // Leaves - private -> public
      private Optional<BlockPos> lastClimbablePos = Optional.empty();
-     private @Nullable DamageSource lastDamageSource;
+     protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix
      private long lastDamageStamp;
 diff --git a/net/minecraft/world/level/block/NetherPortalBlock.java b/net/minecraft/world/level/block/NetherPortalBlock.java
 index 28ab25af5929991622629f056f32b1184853cb24..67a069bfdbe6edfec6c6913469b62a130d74a052 100644

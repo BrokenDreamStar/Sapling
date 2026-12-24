@@ -5,7 +5,7 @@ Subject: [PATCH] Leaves Utils
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index ef72b4a4b8fa2f6ebcfb59b2dd0466bce028a1ed..c44f8801380a39d2f715b9bf349164619810d504 100644
+index bea975af0b8be42883bac92d0366cf93ebadc0fc..e38eb7475e0df6385e40bcf94d2cb76526e27fa0 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -398,6 +398,7 @@ public abstract class Entity
@@ -16,7 +16,7 @@ index ef72b4a4b8fa2f6ebcfb59b2dd0466bce028a1ed..c44f8801380a39d2f715b9bf34916461
  
      // Paper start
      public final AABB getBoundingBoxAt(double x, double y, double z) {
-@@ -2832,6 +2833,7 @@ public abstract class Entity
+@@ -2838,6 +2839,7 @@ public abstract class Entity
                  output.putBoolean("Paper.FreezeLock", true);
              }
              // Paper end
@@ -24,7 +24,7 @@ index ef72b4a4b8fa2f6ebcfb59b2dd0466bce028a1ed..c44f8801380a39d2f715b9bf34916461
          } catch (Throwable t) {
              CrashReport report = CrashReport.forThrowable(t, "Saving entity NBT");
              CrashReportCategory category = report.addCategory("Entity being saved");
-@@ -2961,6 +2963,7 @@ public abstract class Entity
+@@ -2967,6 +2969,7 @@ public abstract class Entity
              }
              freezeLocked = input.getBooleanOr("Paper.FreezeLock", false);
              // Paper end
@@ -32,7 +32,7 @@ index ef72b4a4b8fa2f6ebcfb59b2dd0466bce028a1ed..c44f8801380a39d2f715b9bf34916461
          } catch (Throwable t) {
              CrashReport report = CrashReport.forThrowable(t, "Loading entity NBT");
              CrashReportCategory category = report.addCategory("Entity being loaded");
-@@ -4798,7 +4801,7 @@ public abstract class Entity
+@@ -4800,7 +4803,7 @@ public abstract class Entity
          return this.is(EntityTypeTags.DEFLECTS_PROJECTILES) ? ProjectileDeflection.REVERSE : ProjectileDeflection.NONE;
      }
  
@@ -41,7 +41,7 @@ index ef72b4a4b8fa2f6ebcfb59b2dd0466bce028a1ed..c44f8801380a39d2f715b9bf34916461
          return null;
      }
  
-@@ -5624,4 +5627,10 @@ public abstract class Entity
+@@ -5626,4 +5629,10 @@ public abstract class Entity
          return ((ServerLevel) this.level()).isPositionEntityTicking(this.blockPosition());
      }
      // Paper end
@@ -84,10 +84,10 @@ index 1b89d481168347f8edd078a8ac190b38a4390a6f..35eb733f51a133aee91ef8a2115fff7a
          @Override
          public boolean equals(final Object o) {
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index bebfe5b72c1dd812c480de3311ad36ca8d96466b..1e755949257c7a9dfbd0f4921e7336aa915dba90 100644
+index 44fcc919a2de54c3ceb0fd0875aadaea083fabad..b6b3dc5411f55830c6f09adb1bfb5b7ee4f5864d 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
-@@ -791,7 +791,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+@@ -844,7 +844,7 @@ public abstract class BlockBehaviour implements FeatureElement {
          }
  
          public PushReaction getPistonPushReaction() {

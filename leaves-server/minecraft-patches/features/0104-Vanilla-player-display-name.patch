@@ -5,7 +5,7 @@ Subject: [PATCH] Vanilla player display name
 
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 7386d408dc854e093142f3aeb0d5cdfbe3e5fa87..3ebb572a3a79e74e1d24ba7479d5a268ec16c9dc 100644
+index 268fcb99a147b4f849dd43e1fd28be0170343217..685cc30278abb2d9b356c20fdb2415120e3f0346 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -494,7 +494,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -18,10 +18,10 @@ index 7386d408dc854e093142f3aeb0d5cdfbe3e5fa87..3ebb572a3a79e74e1d24ba7479d5a268
          this.maxHealthCache = this.getMaxHealth();
          // CraftBukkit end
 diff --git a/net/minecraft/world/scores/Scoreboard.java b/net/minecraft/world/scores/Scoreboard.java
-index 4a15851bda30c918c58c96d2cb98b74f30db396c..f1d975e886f3972559f5c47cdbc7e0f8a07eb31c 100644
+index ccff13ea50431fbde5b1e0238a8534fab06aa786..f0242ec3ff5a386feaeb403bb617f6e50e15b3af 100644
 --- a/net/minecraft/world/scores/Scoreboard.java
 +++ b/net/minecraft/world/scores/Scoreboard.java
-@@ -275,6 +275,16 @@ public class Scoreboard {
+@@ -276,6 +276,16 @@ public class Scoreboard {
          }
  
          this.teamsByPlayer.put(player, team);
@@ -38,7 +38,7 @@ index 4a15851bda30c918c58c96d2cb98b74f30db396c..f1d975e886f3972559f5c47cdbc7e0f8
          return team.getPlayers().add(player);
      }
  
-@@ -295,6 +305,14 @@ public class Scoreboard {
+@@ -296,6 +306,14 @@ public class Scoreboard {
  
          this.teamsByPlayer.remove(player);
          team.getPlayers().remove(player);

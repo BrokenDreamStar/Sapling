@@ -26,7 +26,7 @@ This patch is Powered by CrystalCarpetAddition(https://github.com/Crystal0404/Cr
  */
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 5799b46bad150fb3ca12d5a95383d4f6330caae4..8030588317718d0b82919f7e4be83e6cd85e34a9 100644
+index 11aa82cf5b9a600a35602be0689f049cdd7c5006..3a279226f9dbad8bfaaad2a73a0b12a651ed12df 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -203,7 +203,7 @@ public abstract class Entity
@@ -38,7 +38,7 @@ index 5799b46bad150fb3ca12d5a95383d4f6330caae4..8030588317718d0b82919f7e4be83e6c
  
      public org.bukkit.craftbukkit.entity.CraftEntity getBukkitEntity() {
          if (this.bukkitEntity == null) {
-@@ -4251,7 +4251,7 @@ public abstract class Entity
+@@ -4253,7 +4253,7 @@ public abstract class Entity
  
      public @Nullable Entity teleport(TeleportTransition transition) { // Paper - remove param final
          // Paper start - Fix item duplication and teleport issues
@@ -47,7 +47,7 @@ index 5799b46bad150fb3ca12d5a95383d4f6330caae4..8030588317718d0b82919f7e4be83e6c
              LOGGER.warn("Illegal Entity Teleport {} to {}:{}", this, transition.newLevel(), transition.position(), new Throwable());
              return null;
          }
-@@ -4368,7 +4368,7 @@ public abstract class Entity
+@@ -4370,7 +4370,7 @@ public abstract class Entity
          newEntity.restoreFrom(this);
          this.removeAfterChangingDimensions();
          newEntity.teleportSetPosition(PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
@@ -56,7 +56,7 @@ index 5799b46bad150fb3ca12d5a95383d4f6330caae4..8030588317718d0b82919f7e4be83e6c
  
          for (Entity newPassenger : newPassengers) {
              newPassenger.startRiding(newEntity, true, false);
-@@ -4498,6 +4498,7 @@ public abstract class Entity
+@@ -4500,6 +4500,7 @@ public abstract class Entity
      }
  
      public boolean canTeleport(final Level from, final Level to) {
@@ -65,10 +65,10 @@ index 5799b46bad150fb3ca12d5a95383d4f6330caae4..8030588317718d0b82919f7e4be83e6c
          if (!this.isAlive() || !this.valid) return false; // Paper - Fix item duplication and teleport issues
          if (from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index b97f92c9f5f7ba3f77f12eb8261dd57758b8f8c7..4b53dd8b7061f843f351ccc4a40171a7683589af 100644
+index 7d0a69b609a346644cbb59dc79de2760cd222eec..530ab29da2b0d60fb13d1a15b88d2b579c487020 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -410,6 +410,16 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -411,6 +411,16 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          if (!this.level().isClientSide() && this.tickCount % 5 == 0) {
              this.updateControlFlags();
          }

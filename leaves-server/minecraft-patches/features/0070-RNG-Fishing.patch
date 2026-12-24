@@ -5,10 +5,10 @@ Subject: [PATCH] RNG Fishing
 
 
 diff --git a/net/minecraft/world/entity/projectile/FishingHook.java b/net/minecraft/world/entity/projectile/FishingHook.java
-index 65109194c368b623cb17d71e014299d6be1a4b8c..da31e400d7b7cb22a2ba582035a24f4aea9e8e4b 100644
+index 05039d8eeedf6e5caef730eeae577026e5fe0f03..09709a747e6827be1fab0ff6b39e6ea7813958c3 100644
 --- a/net/minecraft/world/entity/projectile/FishingHook.java
 +++ b/net/minecraft/world/entity/projectile/FishingHook.java
-@@ -523,7 +523,7 @@ public class FishingHook extends Projectile {
+@@ -524,7 +524,7 @@ public class FishingHook extends Projectile {
                      .withLuck(this.luck + owner.getLuck())
                      .create(LootContextParamSets.FISHING);
                  LootTable lootTable = this.level().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);

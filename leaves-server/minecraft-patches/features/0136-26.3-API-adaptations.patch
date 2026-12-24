@@ -9,7 +9,7 @@ mechanical EntityType->EntityTypes / knockback / login-packet adaptations that
 used to live here have been folded back into their owning feature patches.
 
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index dfd94abea059bdc9442cda77b87ba85b6b19810b..cd1b769d6abf91ffc1bc8d3c8b0628c1001eb5b3 100644
+index c90bb3531025ccb1ae59184c016dafa37a482b1e..0ec619f5b7d98928925a797a2cca441af468a1de 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
 @@ -982,7 +982,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
@@ -22,7 +22,7 @@ index dfd94abea059bdc9442cda77b87ba85b6b19810b..cd1b769d6abf91ffc1bc8d3c8b0628c1
          // Paper start - ignore and warn about illegal addEntity calls instead of crashing server
          if (!entity.valid || entity.level() != this.level || this.entityMap.containsKey(entity.getId())) {
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 06a1de6af9b579b3cb6720b8561b45b9426914ab..a3d74d2ea22a45c4930e5eaa3e60195179f42e52 100644
+index e635a8d960d046f93077bb51af228950235dd78a..414b29d6d10b4e85923b14d928113ffd49ad2fb2 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -194,7 +194,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -35,7 +35,7 @@ index 06a1de6af9b579b3cb6720b8561b45b9426914ab..a3d74d2ea22a45c4930e5eaa3e601951
      public final io.papermc.paper.world.saveddata.PaperLevelOverrides serverLevelData; // Paper - type
      private final EntityTickList entityTickList = new EntityTickList();
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 3df7acf68dcc9147a4fee3376e443aec7fe2a99d..ffce0e42141f12440b63666131e975456e29f8c1 100644
+index f90f7987d57b1538cce4ddb40141f16b2cfaa0d3..e4bc01deaec8754ac824e5f598e902cb87e65daf 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -255,7 +255,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -61,10 +61,10 @@ index 4a90294f8d8447bb2f2cef7572119274a1a2c62e..3e2e0d21188f0ecdd32887d52108ef36
  
      public Creeper(final EntityType<? extends Creeper> type, final Level level) {
 diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
-index 507a12f558a1d6d82f1952f8420857c01d8bee41..fde7e12b6cfad5ccc9dcf55202f86f6fc435de65 100644
+index 4b672acb4b6f49fbd573018f435aa00e68420112..ef1364fd6da53083ddd457db54763670ac20f8e4 100644
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
-@@ -155,7 +155,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+@@ -162,7 +162,7 @@ public abstract class Player extends Avatar implements ContainerUser {
      protected FoodData foodData = new FoodData();
      protected int jumpTriggerTime;
      public int takeXpDelay;
@@ -74,7 +74,7 @@ index 507a12f558a1d6d82f1952f8420857c01d8bee41..fde7e12b6cfad5ccc9dcf55202f86f6f
      private final Abilities abilities = new Abilities();
      public int experienceLevel = 0;
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 93d62f312eb43d02a1dba0fefa23e5ef4ce9ea2f..d3f66546b5b2f7d383e61416e0f4acb46ebdba37 100644
+index c4829e8272ca456fb5d26994bc7954d3186b9414..ed1d87b5970b2912cc17bdc9644f5c2f6e4b4cea 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -134,7 +134,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl

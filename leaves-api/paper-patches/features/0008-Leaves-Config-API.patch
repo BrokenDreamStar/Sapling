@@ -5,10 +5,10 @@ Subject: [PATCH] Leaves Config API
 
 
 diff --git a/src/main/java/org/bukkit/Bukkit.java b/src/main/java/org/bukkit/Bukkit.java
-index ce6716d88d745bfcf7214367dfd4bd73eb2b8b38..fc1432c759be085ce7be4351c3db0a7199953e12 100644
+index bcadd9272fb351c647e63c73ded261993d8a4c3b..7fce951a2d0629609c38fa0980027b4a9f00b555 100644
 --- a/src/main/java/org/bukkit/Bukkit.java
 +++ b/src/main/java/org/bukkit/Bukkit.java
-@@ -3040,4 +3040,10 @@ public final class Bukkit {
+@@ -3114,4 +3114,10 @@ public final class Bukkit {
          return server.getBytebufAllocator();
      }
      // Leaves end - Bytebuf API
@@ -20,10 +20,10 @@ index ce6716d88d745bfcf7214367dfd4bd73eb2b8b38..fc1432c759be085ce7be4351c3db0a71
 +    // Leaves end - Config API
  }
 diff --git a/src/main/java/org/bukkit/Server.java b/src/main/java/org/bukkit/Server.java
-index ceee52b44cc56c3f28a0238afbefe8c1a5da320d..f41f39e1f53fe146c59910c599e812e99d6b2a34 100644
+index 64bb17efb792a669558ce9b1ecff658cedad8bef..ae6fecda1a5d72d0d958b167aa8dc0398399c9f7 100644
 --- a/src/main/java/org/bukkit/Server.java
 +++ b/src/main/java/org/bukkit/Server.java
-@@ -2803,4 +2803,8 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
+@@ -2867,4 +2867,8 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      // Leaves start - Bytebuf API
      org.leavesmc.leaves.bytebuf.BytebufAllocator getBytebufAllocator();
      // Leaves end - Bytebuf API

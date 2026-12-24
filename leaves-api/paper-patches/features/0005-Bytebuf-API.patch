@@ -5,10 +5,10 @@ Subject: [PATCH] Bytebuf API
 
 
 diff --git a/src/main/java/org/bukkit/Bukkit.java b/src/main/java/org/bukkit/Bukkit.java
-index aa2765c7c0db6dbc3274b8b9c208c9290415531b..ce6716d88d745bfcf7214367dfd4bd73eb2b8b38 100644
+index 66fe601d21ece91de0264deb227014e369f65eaa..bcadd9272fb351c647e63c73ded261993d8a4c3b 100644
 --- a/src/main/java/org/bukkit/Bukkit.java
 +++ b/src/main/java/org/bukkit/Bukkit.java
-@@ -3034,4 +3034,10 @@ public final class Bukkit {
+@@ -3108,4 +3108,10 @@ public final class Bukkit {
          return server.getPhotographerManager();
      }
      // Leaves end - Photographer API
@@ -20,10 +20,10 @@ index aa2765c7c0db6dbc3274b8b9c208c9290415531b..ce6716d88d745bfcf7214367dfd4bd73
 +    // Leaves end - Bytebuf API
  }
 diff --git a/src/main/java/org/bukkit/Server.java b/src/main/java/org/bukkit/Server.java
-index dfb55f50d3bdcb520edd52f80d5203c760bc5bb0..ceee52b44cc56c3f28a0238afbefe8c1a5da320d 100644
+index 225876fb04d7aaa844af2c7d4db4b43733580e1e..64bb17efb792a669558ce9b1ecff658cedad8bef 100644
 --- a/src/main/java/org/bukkit/Server.java
 +++ b/src/main/java/org/bukkit/Server.java
-@@ -2799,4 +2799,8 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
+@@ -2863,4 +2863,8 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      // Leaves start - Photographer API
      @NotNull org.leavesmc.leaves.entity.photographer.PhotographerManager getPhotographerManager();
      // Leaves end - Photographer API
@@ -33,10 +33,10 @@ index dfb55f50d3bdcb520edd52f80d5203c760bc5bb0..ceee52b44cc56c3f28a0238afbefe8c1
 +    // Leaves end - Bytebuf API
  }
 diff --git a/src/main/java/org/bukkit/entity/Player.java b/src/main/java/org/bukkit/entity/Player.java
-index 190313bc060d5f8440cec7c249ad1d2f1074f5bc..5119e569c314cb7090d208c3077de624e53d787b 100644
+index e763c44f999df2814be8fbc2dfb9eceead2e77db..519d09ca4cddb26e4137de3c28411e6843d1e249 100644
 --- a/src/main/java/org/bukkit/entity/Player.java
 +++ b/src/main/java/org/bukkit/entity/Player.java
-@@ -72,7 +72,7 @@ import org.jspecify.annotations.Nullable;
+@@ -73,7 +73,7 @@ import org.jspecify.annotations.Nullable;
   * Represents a player, connected or not
   */
  @NullMarked

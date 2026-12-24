@@ -5,10 +5,10 @@ Subject: [PATCH] Vanilla portal handle
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index fda5e1b41a553ad35a088b2da098116db85b33d1..5799b46bad150fb3ca12d5a95383d4f6330caae4 100644
+index 7ab2f7c3f4400fc6160978925c8f4fa850899f5f..11aa82cf5b9a600a35602be0689f049cdd7c5006 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -890,6 +890,7 @@ public abstract class Entity
+@@ -891,6 +891,7 @@ public abstract class Entity
  
      // CraftBukkit start
      public void postTick() {
@@ -16,7 +16,7 @@ index fda5e1b41a553ad35a088b2da098116db85b33d1..5799b46bad150fb3ca12d5a95383d4f6
          // No clean way to break out of ticking once the entity has been copied to a new world, so instead we move the portalling later in the tick cycle
          if (!(this instanceof ServerPlayer) && this.isAlive()) { // Paper - don't attempt to teleport dead entities
              this.handlePortal();
-@@ -911,7 +912,7 @@ public abstract class Entity
+@@ -912,7 +913,7 @@ public abstract class Entity
              this.boardingCooldown--;
          }
  
@@ -26,7 +26,7 @@ index fda5e1b41a553ad35a088b2da098116db85b33d1..5799b46bad150fb3ca12d5a95383d4f6
              this.spawnSprintParticle();
          }
 diff --git a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
-index 3667d28bbc1983d43e01dd33bf7c47e220c1d701..1df25276b1925420a437c97db97c7bd809afbb86 100644
+index db16f4802235646d3e20eebf417951391f3193e8..eb0e55082f6cce430a9accb5a0e424602974d605 100644
 --- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
 +++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
 @@ -308,7 +308,7 @@ public abstract class AbstractMinecart extends VehicleEntity {

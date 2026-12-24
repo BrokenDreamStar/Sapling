@@ -5,10 +5,10 @@ Subject: [PATCH] Fix SculkCatalyst exp skip
 
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 3ebb572a3a79e74e1d24ba7479d5a268ec16c9dc..ef7c97eab55745c15dc21e0fe38fd2ba0520c497 100644
+index 685cc30278abb2d9b356c20fdb2415120e3f0346..8b094e3f459d34552e35a8c0619ad0eca8b93e23 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1224,7 +1224,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1229,7 +1229,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          }
  
          // SPIGOT-5478 must be called manually now
@@ -17,7 +17,7 @@ index 3ebb572a3a79e74e1d24ba7479d5a268ec16c9dc..ef7c97eab55745c15dc21e0fe38fd2ba
          // we clean the player's inventory after the EntityDeathEvent is called so plugins can get the exact state of the inventory.
          if (!event.getKeepInventory()) {
              // Paper start - PlayerDeathEvent#getItemsToKeep
-@@ -1271,6 +1271,15 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1276,6 +1276,15 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.connection.markClientUnloadedAfterDeath();
      }
  
@@ -34,7 +34,7 @@ index 3ebb572a3a79e74e1d24ba7479d5a268ec16c9dc..ef7c97eab55745c15dc21e0fe38fd2ba
          AABB aabb = new AABB(this.blockPosition()).inflate(32.0, 10.0, 32.0);
          this.level()
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 4b91aa58cc44a839e7e3136babd1fb656dc57790..ac2895451e2cd7c9f8532e2a3c4a5f6d8d01010c 100644
+index 06badf2d610b9b55f1b51e7e671937b565928798..f0cb369ee44aa6df861e763083f976ccee14e2e6 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
 @@ -297,6 +297,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
@@ -45,7 +45,7 @@ index 4b91aa58cc44a839e7e3136babd1fb656dc57790..ac2895451e2cd7c9f8532e2a3c4a5f6d
      public final org.bukkit.craftbukkit.attribute.CraftAttributeMap craftAttributes;
      public boolean collides = true;
      public Set<UUID> collidableExemptions = new java.util.HashSet<>();
-@@ -1931,7 +1932,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -1943,7 +1944,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          }
  
          this.dropEquipment(level);
@@ -54,7 +54,7 @@ index 4b91aa58cc44a839e7e3136babd1fb656dc57790..ac2895451e2cd7c9f8532e2a3c4a5f6d
      }
  
      protected void dropEquipment(final ServerLevel level) {
-@@ -1943,7 +1944,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -1955,7 +1956,9 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
                  this.isAlwaysExperienceDropper()
                      || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && level.getGameRules().get(GameRules.MOB_DROPS)
              )) {

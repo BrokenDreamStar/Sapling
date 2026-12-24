@@ -5,10 +5,10 @@ Subject: [PATCH] Container open passthrough
 
 
 diff --git a/net/minecraft/world/entity/decoration/ItemFrame.java b/net/minecraft/world/entity/decoration/ItemFrame.java
-index bb8f83b544fba6e7d0db0ca59350e5c924752ffb..ab6e29aeae11ed7cbeeb7f65aba3be7b709a9a0f 100644
+index 1b88b2427d24deae210be9f69da8c5a30e2d08df..b6e76ca4713adf914e616a8f8681ba67eb596ef3 100644
 --- a/net/minecraft/world/entity/decoration/ItemFrame.java
 +++ b/net/minecraft/world/entity/decoration/ItemFrame.java
-@@ -396,6 +396,16 @@ public class ItemFrame extends HangingEntity {
+@@ -404,6 +404,16 @@ public class ItemFrame extends HangingEntity {
          }
  
          if (!player.level().isClientSide()) {

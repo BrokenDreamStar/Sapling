@@ -5,10 +5,10 @@ Subject: [PATCH] Fix falling block's block location
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 2d70f8261475aa748ede94336c880fe7fd24ef1c..c866cdf2b8a50e7a3ec2e6747b93a626d25efff2 100644
+index 045adf39deb8b74064d76887a80dfdc351fb4ba9..4a787fd153081310e7541c95834e72ed888344b1 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -5228,6 +5228,15 @@ public abstract class Entity
+@@ -5230,6 +5230,15 @@ public abstract class Entity
              int fx = Mth.floor(x);
              int fy = Mth.floor(y);
              int fz = Mth.floor(z);

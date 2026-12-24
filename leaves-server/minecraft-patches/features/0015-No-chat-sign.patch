@@ -144,10 +144,10 @@ index 5c0073b9d7759877ad28b5ebbb32ac33db37a67c..e1148e6d5f0e7862af9208f679ade391
          if (packet == null) {
              return;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index e86082acbd769134785a1a63300ce9d0088408b4..4472fd1b6f65f43d274caa717a0dd3240b94213e 100644
+index 1adbb22efe62ce8b043c9df9930fec71e5fa8fd0..94fd6aea3206a281fe91480d6a275fe1dde29cf7 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1194,7 +1194,7 @@ public abstract class PlayerList {
+@@ -1195,7 +1195,7 @@ public abstract class PlayerList {
      }
  
      public boolean verifyChatTrusted(final PlayerChatMessage message) {

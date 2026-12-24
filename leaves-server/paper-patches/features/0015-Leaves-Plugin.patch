@@ -241,10 +241,10 @@ index 26422904751647a061397ce978bba752149003cd..884ed63dab16acca83fe8f421762f256
      }
  
 diff --git a/src/main/java/org/bukkit/craftbukkit/CraftServer.java b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-index f5e54da2a034e25b6cb48f70e59035ed7e85bab2..02ebcb661de4a45461d234a551a2c5e658340184 100644
+index 8ddf5540cbb9c6e2061f8ffc0afe6379eb0a3f64..6ec1db80531a5e58290dde060cccb736760d4d61 100644
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-@@ -2959,6 +2959,13 @@ public final class CraftServer implements Server {
+@@ -2981,6 +2981,13 @@ public final class CraftServer implements Server {
          this.console.addPluginAllowingSleep(plugin.getName(), value);
      }
  

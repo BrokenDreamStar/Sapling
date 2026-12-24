@@ -17,10 +17,10 @@ index 7f2ff55dbcc2f8e259590d9a4d1c7eeae520466e..b938e10fe5b5f3aae1d18ee769827535
          Map<PlayerAdvancements.TriggerInstanceKey, T> listenersForType = advancements.getTriggerMapForType(this);
          if (listenersForType != null && !listenersForType.isEmpty()) {
 diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
-index dc3e5e955a88eae307bc8cf08d80b2ee7f600919..3bb49d6e3548e9dee45cd1b34bed18a43340b3de 100644
+index 78eccd541a808a08c6f8ef575430846c07bfe892..4fa95ffbdc8b6d410485200d549c68f5638db5dc 100644
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
-@@ -361,6 +361,7 @@ public class Commands {
+@@ -367,6 +367,7 @@ public class Commands {
                      .redirect(flattenedAliasTarget));
          }
          // Paper end - Brigadier Command API
@@ -29,10 +29,10 @@ index dc3e5e955a88eae307bc8cf08d80b2ee7f600919..3bb49d6e3548e9dee45cd1b34bed18a4
      }
  
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c737e07911 100644
+index 05825e1c9f8563c6cde66238008fb07f8b2bfb9a..ed49399a730d9f2d785cf9624d99953e0a73ed80 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -292,8 +292,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -294,8 +294,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      // Paper - per-level scheduledEvents
      private final ServerClockManager clockManager;
  
@@ -41,7 +41,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
      public static <S extends MinecraftServer> S spin(final Function<Thread, S> factory) {
          ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.init(); // Paper - rewrite data converter system
          AtomicReference<S> serverReference = new AtomicReference<>();
-@@ -1006,7 +1004,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1009,7 +1007,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
          LOGGER.info("Stopping server");
          Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
@@ -49,7 +49,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
          // CraftBukkit start
          if (this.server != null) {
              this.server.spark.disable(); // Paper - spark
-@@ -1567,7 +1564,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1572,7 +1569,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          int emptyTickThreshold = this.pauseWhenEmptySeconds() * 20;
          this.removeDisabledPluginsBlockingSleep(); // Paper - API to allow/disallow tick sleeping
          if (emptyTickThreshold > 0) {
@@ -58,7 +58,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
                  this.emptyTicks++;
              } else {
                  this.emptyTicks = 0;
-@@ -1620,7 +1617,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1625,7 +1622,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              this.isSaving = true;
              if (playerSaveInterval > 0) {
                  this.playerList.saveAll(playerSaveInterval);
@@ -66,7 +66,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
              }
              if (fullSave) {
                  this.saveGlobalData(false);
-@@ -1871,7 +1867,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1876,7 +1872,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
      protected void tickConnection() {
          this.getConnection().tick();
@@ -74,7 +74,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
      }
  
      public void forceGameTimeSynchronization() {
-@@ -3064,16 +3059,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -3070,16 +3065,6 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          }
      }
  
@@ -92,7 +92,7 @@ index c789d13f5bc58114b5021a9730bc8380c43244fb..13658c595dcb9015d46aec0232c0e4c7
          @Override
          public void close() {
 diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
-index 368a0b230a263cb29d4941804800e624db26b6d7..8d8dd6c722d34e75283d0c6d54efbd7319069dab 100644
+index ee7cdea189d5e70c8716bddb3f6586c3fadb4250..42af032c6228d135b97ad8c9b070b9a936647aca 100644
 --- a/net/minecraft/server/PlayerAdvancements.java
 +++ b/net/minecraft/server/PlayerAdvancements.java
 @@ -168,7 +168,7 @@ public class PlayerAdvancements {
@@ -197,10 +197,10 @@ index 0ec619f5b7d98928925a797a2cca441af468a1de..500bca62c9501ea981de3c7ba2a7e8e6
              }
          }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 1876f9369365e6fb1cfd5d421d213bff8b884725..cba6695f09a0bfe4c369289aa80537bcb8fe62b2 100644
+index 414b29d6d10b4e85923b14d928113ffd49ad2fb2..f7e67270e78261ca97877caae273a79efd8a8c16 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -3162,7 +3162,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3139,7 +3139,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.add(player);
                  // Leaves start - skip
@@ -209,7 +209,7 @@ index 1876f9369365e6fb1cfd5d421d213bff8b884725..cba6695f09a0bfe4c369289aa80537bc
                      ServerLevel.this.realPlayers.add(player);
                  }
                  // Leaves end - skip
-@@ -3245,7 +3245,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3213,7 +3213,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.remove(player);
                  // Leaves start - skip
@@ -219,7 +219,7 @@ index 1876f9369365e6fb1cfd5d421d213bff8b884725..cba6695f09a0bfe4c369289aa80537bc
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 42fb185349ed80a71f9f2dc7322457794242da6f..f0cfad0e165cb4683d4978fc14d58ea775f14c28 100644
+index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0a51533da 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -211,6 +211,7 @@ import org.jspecify.annotations.Nullable;
@@ -246,7 +246,7 @@ index 42fb185349ed80a71f9f2dc7322457794242da6f..f0cfad0e165cb4683d4978fc14d58ea7
          // CraftBukkit start
          if (this.joining) {
              this.joining = false;
-@@ -1328,10 +1331,11 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1333,10 +1336,11 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          }
  
          // Leaves start - spawn invulnerable time
@@ -262,7 +262,7 @@ index 42fb185349ed80a71f9f2dc7322457794242da6f..f0cfad0e165cb4683d4978fc14d58ea7
          }
          // Leaves end - spawn invulnerable time
  
-@@ -1644,11 +1648,6 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1650,11 +1654,6 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;
          this.teleportSpectators(transition, oldLevel);
@@ -292,7 +292,7 @@ index 2d4549b6f995d985e0f2d4cd490ec61e55a0a162..7443744e3f256983e52a1cefcaf66082
          boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
          CachedUserNameToIdResolver.GameProfileInfo profileInfo = this.profilesByName.get(userName);
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 680a7056de0f06f8292f6237299e0c9fe685be9e..5fce664a851fc0aed046ce779d29afc882bdbd1f 100644
+index 7bdf8d4a107f9e9ba6b09d52efe51a28b5d68893..3b90d268f6fe0af732b0c02beedb92c9704d3e79 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -213,19 +213,6 @@ public abstract class PlayerList {
@@ -374,7 +374,7 @@ index 680a7056de0f06f8292f6237299e0c9fe685be9e..5fce664a851fc0aed046ce779d29afc8
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
          UUID uuid = player.getUUID();
          ServerPlayer serverPlayer = this.playersByUUID.get(uuid);
-@@ -907,11 +886,6 @@ public abstract class PlayerList {
+@@ -908,11 +887,6 @@ public abstract class PlayerList {
              respawnReason
          ).callEvent();
          // Paper end
@@ -386,7 +386,7 @@ index 680a7056de0f06f8292f6237299e0c9fe685be9e..5fce664a851fc0aed046ce779d29afc8
  
          return player;
      }
-@@ -1014,16 +988,11 @@ public abstract class PlayerList {
+@@ -1015,16 +989,11 @@ public abstract class PlayerList {
      }
  
      public String[] getPlayerNamesArray() {
@@ -406,7 +406,7 @@ index 680a7056de0f06f8292f6237299e0c9fe685be9e..5fce664a851fc0aed046ce779d29afc8
  
          return names;
      }
-@@ -1131,14 +1100,7 @@ public abstract class PlayerList {
+@@ -1132,14 +1101,7 @@ public abstract class PlayerList {
      }
  
      public @Nullable ServerPlayer getPlayerByName(String name) {
@@ -422,7 +422,7 @@ index 680a7056de0f06f8292f6237299e0c9fe685be9e..5fce664a851fc0aed046ce779d29afc8
      }
  
      public void broadcast(
-@@ -1458,13 +1420,7 @@ public abstract class PlayerList {
+@@ -1459,13 +1421,7 @@ public abstract class PlayerList {
      }
  
      public @Nullable ServerPlayer getPlayer(final UUID uuid) {
@@ -485,10 +485,10 @@ index fbd04bd1e21fe5930ad02b7527a72281b5784b3a..b3e652b2a395841091e27912cf7727ea
      }
  }
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 7f10d7f714fa552609408c33ccbbe326db09d0cc..659fde9f1af17224eaf6eb7679b49b9973c28d2d 100644
+index 75fd8177a79d2ec5013102530d4fe84a9bc8586e..6bb051af944aa0a9fa7a6fc5c7e3c2a2de1653a4 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -1268,7 +1268,7 @@ public abstract class Entity
+@@ -1269,7 +1269,7 @@ public abstract class Entity
  
              BlockPos effectPos = this.getOnPosLegacy();
              BlockState effectState = this.level().getBlockState(effectPos);
@@ -498,10 +498,10 @@ index 7f10d7f714fa552609408c33ccbbe326db09d0cc..659fde9f1af17224eaf6eb7679b49b99
              }
  
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index fe83ca36a94e8d842bfe0b98e6f13576d10d6146..5d05795b9b00889170363ccb40c29c8f460b8206 100644
+index 0f2dd6e6f434b37fca9de16f86112d8cc5c68c54..1fca93c174a1691ea594b6eeff6658121516f2d2 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -3281,7 +3281,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -3293,7 +3293,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
      private void travelRidden(final Player controller, final Vec3 selfInput) {
          Vec3 riddenInput = this.getRiddenInput(controller, selfInput);
          this.tickRidden(controller, riddenInput);
@@ -510,7 +510,7 @@ index fe83ca36a94e8d842bfe0b98e6f13576d10d6146..5d05795b9b00889170363ccb40c29c8f
              this.setSpeed(this.getRiddenSpeed(controller));
              this.travel(riddenInput);
          } else {
-@@ -4236,7 +4236,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -4248,7 +4248,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          // Paper start - lag compensate eating
          // we add 1 to the expected time to avoid lag compensating when we should not
          final boolean shouldLagCompensate = this.useItem.has(DataComponents.FOOD) && this.eatStartTime != -1 && (System.nanoTime() - this.eatStartTime) > ((1L + this.totalEatTimeTicks) * 50L * (1000L * 1000L));
@@ -520,10 +520,10 @@ index fe83ca36a94e8d842bfe0b98e6f13576d10d6146..5d05795b9b00889170363ccb40c29c8f
              // Paper end - lag compensate eating
              this.completeUsingItem();
 diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
-index fde7e12b6cfad5ccc9dcf55202f86f6fc435de65..3aea6298ff47988bbe451ed32849a871ab046bda 100644
+index ef1364fd6da53083ddd457db54763670ac20f8e4..aa957dc65eb9a4ba5c7f8cae5e2f9abe9e3a3f4a 100644
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
-@@ -1233,7 +1233,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+@@ -1280,7 +1280,7 @@ public abstract class Player extends Avatar implements ContainerUser {
              // Paper end - Configurable sprint interruption on attack
          }
  
@@ -533,7 +533,7 @@ index fde7e12b6cfad5ccc9dcf55202f86f6fc435de65..3aea6298ff47988bbe451ed32849a871
              boolean cancelled = false;
              org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
 diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
-index a7de474fc8dfa9ab6b4bee5e2a9cf6bf71bd370d..2974a199c2976b448a7db57c922d9a791ebf6ef3 100644
+index 7e0c0982f77134ea61aee2a90148bc5c7b9bb056..70e2d633b7c3552705e3af75a117a5cbd387dde4 100644
 --- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
 +++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
 @@ -271,7 +271,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
@@ -555,10 +555,10 @@ index a7de474fc8dfa9ab6b4bee5e2a9cf6bf71bd370d..2974a199c2976b448a7db57c922d9a79
              : super.getMoveSimulationType();
      }
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index e32b2db3ef707c155b844445ede364981321ea11..e83f20237e8d8ce71705c4da32a22c13905d0a44 100644
+index 75689c3d462d697440e2c6e6afd0880c0f932e0d..1aaff9d376897476bce1139415a293aaab643b99 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -468,7 +468,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance, Chang
+@@ -476,7 +476,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance, Chang
                      placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
                  }
  
@@ -568,7 +568,7 @@ index e32b2db3ef707c155b844445ede364981321ea11..e83f20237e8d8ce71705c4da32a22c13
                      // PAIL: Remove this when MC-99075 fixed
                      player.containerMenu.forceHeldSlot(hand);
 diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
-index 2b5057dda50468f4a50de150991e70ddfa89fd5f..9900096652c6a3c114b31fb6813a791ba5021db4 100644
+index 106e140c1c59e1db627085c992fd3c183c611ee7..9900096652c6a3c114b31fb6813a791ba5021db4 100644
 --- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
 +++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
 @@ -48,11 +48,6 @@ public class PhantomSpawner implements CustomSpawner {
@@ -577,7 +577,7 @@ index 2b5057dda50468f4a50de150991e70ddfa89fd5f..9900096652c6a3c114b31fb6813a791b
                                          int dayLength = 24000;
 -                                        // Leaves start - fakeplayer spawn
 -                                        if (player instanceof org.leavesmc.leaves.bot.ServerBot bot && bot.getConfigValue(org.leavesmc.leaves.bot.agent.Configs.SPAWN_PHANTOM)) {
--                                            dayLength = Math.max(bot.notSleepTicks, 1);
+-                                            value = Math.max(bot.notSleepTicks, 1);
 -                                        }
 -                                        // Leaves end - fakeplayer spawn
                                          if (random.nextInt(value) >= level.paperConfig().entities.behavior.playerInsomniaStartTicks) { // Paper - Ability to control player's insomnia and phantoms

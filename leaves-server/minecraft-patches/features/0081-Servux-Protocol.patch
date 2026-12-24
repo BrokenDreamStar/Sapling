@@ -20,10 +20,10 @@ index eeb2f88723b37bb3cada04bf3098dd46f0ed7316..36ccd875ebb8f13b28731fb99420beb7
 +    // Leaves end - servux
  }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index aef3d033de9f57836d62cbb13c3fe43edd696505..99cd78444ea62e6632ba39fe76644b183d5fe98e 100644
+index dde935d4f87b609874303aa64637c69c5436f7ee..1813553145a88a3b3acaa239881c4af4f49c4a66 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2657,9 +2657,21 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2634,9 +2634,21 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          // Paper end
      }
  

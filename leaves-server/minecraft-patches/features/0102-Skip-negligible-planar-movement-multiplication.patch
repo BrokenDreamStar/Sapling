@@ -6,10 +6,10 @@ Subject: [PATCH] Skip negligible planar movement multiplication
 This patch is Powered by Gale(https://github.com/Dreeam-qwq/Gale)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 5051b159ecefa7e21399cecf7adc7c64f71becc0..fda5e1b41a553ad35a088b2da098116db85b33d1 100644
+index 0a4c1feb535aabe181b6129c6bb7a03a2c6a5d6e..7ab2f7c3f4400fc6160978925c8f4fa850899f5f 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -1306,8 +1306,17 @@ public abstract class Entity
+@@ -1307,8 +1307,17 @@ public abstract class Entity
                      }
                  }
  

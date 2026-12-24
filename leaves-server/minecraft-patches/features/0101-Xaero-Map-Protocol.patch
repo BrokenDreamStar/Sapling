@@ -5,10 +5,10 @@ Subject: [PATCH] Xaero Map Protocol
 
 
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 1da36fbf7939a4fc3874b140db76b6aafd476736..a9feb5483c5de51c37fd4c5c6db3a4833f50365b 100644
+index 929013503bb993481b1dea6e36d1b498e3dfe54e..7bdf8d4a107f9e9ba6b09d52efe51a28b5d68893 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1218,6 +1218,7 @@ public abstract class PlayerList {
+@@ -1219,6 +1219,7 @@ public abstract class PlayerList {
          //player.connection.send(new ClientboundSetChunkCacheRadiusPacket(io.papermc.paper.FeatureHooks.getViewDistance(level))); // Paper - rewrite chunk system
          //player.connection.send(new ClientboundSetSimulationDistancePacket(io.papermc.paper.FeatureHooks.getSimulationDistance(level))); // Paper - rewrite chunk system
          // Paper end - view distances

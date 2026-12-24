@@ -5,10 +5,10 @@ Subject: [PATCH] Do not prevent block entity and entity crash at LevelChunk
 
 
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 19eb078ec09c83e9113bb8edce58e505584a8b54..973f7bd48b1e7fbc255c310bbfc5a21926c872b2 100644
+index 097386d060368cc4ce9eae4d3bcf20e256bc0d13..fda97723f47b4671028cfdcfdfebe2d484bbf422 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -972,12 +972,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -977,12 +977,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
  
                          profiler.pop();
                      } catch (Throwable t) {

@@ -6,10 +6,10 @@ Subject: [PATCH] InstantBlockUpdater Reintroduced
 This patch is Powered by Carpet-TIS-Addition(https://github.com/plusls/Carpet-TIS-Addition)
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index f33bed6dbaf6e63f1bc2c9d1bdc0aec89f0faf86..0ad28a5314b3635fa5e3712aa363df3162ffd315 100644
+index aa82e36388339d7d74a3e9d22dafd3f65e063d89..ba7e6c802e011a5289eec26dcf1d97a1b78ba65d 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -946,12 +946,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -949,12 +949,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          // Paper - rewrite chunk system
          profiler.pop();
          profiler.push("debugSynchronizers");
@@ -30,7 +30,7 @@ index f33bed6dbaf6e63f1bc2c9d1bdc0aec89f0faf86..0ad28a5314b3635fa5e3712aa363df31
          this.debugSynchronizers.tick(this.server.debugSubscribers());
          profiler.pop();
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 21878bd770f6c0bc10dd0a67be5bd94d7e16f741..3c7100e4b40e0f4d2a8ba0d98fdb5ce6309ead0a 100644
+index ab49bb83b51a3ac210f4c51ec48c11036912149e..b1b6a3b417255eb534aafc7a6da86b8e18e88bfc 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -118,7 +118,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl

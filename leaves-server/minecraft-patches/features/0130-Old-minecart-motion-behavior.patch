@@ -13,10 +13,10 @@ As part of: CPCA (https://github.com/liuyuexiaoyu1/carpet_pc_additon)
 Licensed under: MIT (https://mit-license.org)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 38f61132dede1d69c1286603da540a7b5e62215a..7f10d7f714fa552609408c33ccbbe326db09d0cc 100644
+index 6cf7a3b8b3537327ade923a35578ac3abf319ddc..75fd8177a79d2ec5013102530d4fe84a9bc8586e 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4411,7 +4411,7 @@ public abstract class Entity
+@@ -4413,7 +4413,7 @@ public abstract class Entity
                  transition.relatives().contains(Relative.Y) ? 0.0 : passengerOffset.y(),
                  transition.relatives().contains(Relative.Z) ? 0.0 : passengerOffset.z()
              );
