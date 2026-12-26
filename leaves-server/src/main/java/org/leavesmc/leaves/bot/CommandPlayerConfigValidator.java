@@ -1,5 +1,6 @@
 package org.leavesmc.leaves.bot;
 
+import org.leavesmc.leaves.LeavesConfig;
 import org.leavesmc.leaves.config.api.ConfigValidator;
 
 import java.util.List;
@@ -44,6 +45,23 @@ public final class CommandPlayerConfigValidator implements ConfigValidator<Strin
     @Override
     public String loadConvert(Object value) throws IllegalArgumentException {
         return parse(value);
+    }
+
+    @Override
+    public void verify(String old, String value) throws IllegalArgumentException {
+        if (old != null && !old.equals(value)) {
+            LeavesConfig.fakeplayer.commandPlayer = value;
+            PlayerPermissions.syncCommandPlayerDefault(value);
+            FakePlayerConfigValidators.refreshOnlinePlayerCommandTrees();
+        }
+    }
+
+    @Override
+    public void runAfterLoader(String value, boolean reload) {
+        PlayerPermissions.syncCommandPlayerDefault(value);
+        if (reload) {
+            FakePlayerConfigValidators.refreshOnlinePlayerCommandTrees();
+        }
     }
 
     @Override

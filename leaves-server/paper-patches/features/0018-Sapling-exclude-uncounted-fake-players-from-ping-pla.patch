@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 21:41:49 +0800
+Subject: [PATCH] Sapling: exclude uncounted fake players from ping player list
+
+
+diff --git a/src/main/java/com/destroystokyo/paper/network/PaperServerListPingEventImpl.java b/src/main/java/com/destroystokyo/paper/network/PaperServerListPingEventImpl.java
+index d10cc4d6d6076b0e2add7da58449175078adc714..1f4bad4d492170e6c456d8a9bb55c80fe93dd01a 100644
+--- a/src/main/java/com/destroystokyo/paper/network/PaperServerListPingEventImpl.java
++++ b/src/main/java/com/destroystokyo/paper/network/PaperServerListPingEventImpl.java
+@@ -26,7 +26,7 @@ class PaperServerListPingEventImpl extends PaperServerListPingEvent {
+ 
+     @Override
+     protected final Object[] getOnlinePlayers() {
+-        return this.server.getPlayerList().getPlayers().toArray();
++        return this.server.getPlayerList().getCountedPlayers().toArray(); // Sapling - exclude photographers and uncounted fake players
+     }
+ 
+     @Override

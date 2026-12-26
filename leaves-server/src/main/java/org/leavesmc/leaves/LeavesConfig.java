@@ -125,6 +125,10 @@ public final class LeavesConfig {
     // Sapling - carpet fake player settings (semantics identical to Carpet's CarpetSettings)
     @GlobalConfigCategory("fakeplayer")
     public static class FakeplayerSettings {
+        @TransferConfig("modify.fakeplayer.enable")
+        @GlobalConfig(value = "enable", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.EnableValidator.class)
+        public boolean enable = true;
+
         @GlobalConfig(value = "command-player", validator = org.leavesmc.leaves.bot.CommandPlayerConfigValidator.class)
         public String commandPlayer = "ops";
 
@@ -135,26 +139,38 @@ public final class LeavesConfig {
         public boolean allowListingFakePlayers = false;
 
         // Sapling - restored Leaves fake-player features (default off, Carpet parity preserved)
+        @TransferConfig("modify.fakeplayer.cache-skin")
         @GlobalConfig("cache-skin")
         public boolean useSkinCache = false;
 
-        @GlobalConfig("skip-sleep-check")
+        @TransferConfig("modify.fakeplayer.always-send-data")
+        @TransferConfig("modify.fakeplayer.in-game.always-send-data")
+        @GlobalConfig(value = "always-send-data", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.AlwaysSendDataValidator.class)
+        public boolean alwaysSendData = false;
+
+        @TransferConfig("modify.fakeplayer.in-game.skip-sleep-check")
+        @GlobalConfig(value = "skip-sleep-check", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.SkipSleepValidator.class)
         public boolean skipSleepCheck = false;
 
+        @TransferConfig("modify.fakeplayer.in-game.spawn-phantom")
         @GlobalConfig("spawn-phantom")
         public boolean spawnPhantom = false;
 
         // Sapling - restored Leaves fake-player naming/blacklist options
+        @TransferConfig("modify.fakeplayer.prefix")
         @GlobalConfig("prefix")
         public String prefix = "";
 
+        @TransferConfig("modify.fakeplayer.suffix")
         @GlobalConfig("suffix")
         public String suffix = "";
 
+        @TransferConfig("modify.fakeplayer.unable-fakeplayer-names")
         @GlobalConfig("unable-fakeplayer-names")
         public List<String> unableFakeplayerNames = List.of();
 
         // Sapling - restored Leaves bot count limit (0 or negative = unlimited)
+        @TransferConfig("modify.fakeplayer.limit")
         @GlobalConfig("limit")
         public int limit = 10;
 
@@ -166,6 +182,60 @@ public final class LeavesConfig {
         // Sapling - LuckPerms meta key used for per-player/group bot limits
         @GlobalConfig("luckperms-meta-key")
         public String luckPermsMetaKey = "sapling-bot-limit";
+
+        // Sapling - resident fake players & manual save/load (ported from Carpet GCA / Leaves)
+        @TransferConfig("modify.fakeplayer.resident-fakeplayer")
+        @GlobalConfig("resident-fakeplayer")
+        public boolean residentFakeplayer = false;
+
+        @GlobalConfig("reload-action")
+        public boolean reloadAction = true;
+
+        @TransferConfig("modify.fakeplayer.manual-save-and-load")
+        @GlobalConfig(value = "manual-save-and-load", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.ManualSaveAndLoadValidator.class)
+        public boolean manualSaveAndLoad = false;
+
+        // Sapling - per-fakeplayer simulation distance, locator bar visibility & periodic health regen
+        @TransferConfig("modify.fakeplayer.in-game.simulation-distance")
+        @GlobalConfig(value = "simulation-distance", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.SimulationDistanceValidator.class)
+        public int simulationDistance = -1;
+
+        @TransferConfig("modify.fakeplayer.in-game.enable-locator-bar")
+        @GlobalConfig(value = "enable-locator-bar", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.LocatorBarValidator.class)
+        public boolean enableLocatorBar = true;
+
+        @TransferConfig("modify.fakeplayer.regen-amount")
+        @GlobalConfig(value = "regen-amount", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.RegenAmountValidator.class)
+        public double regenAmount = 0.0;
+
+        // Sapling - fake-player inventory/ender-chest GUI, auto-replenish & tool protection (ported from Carpet GCA)
+        @TransferConfig("modify.fakeplayer.open-fakeplayer-inventory")
+        @GlobalConfig("open-fakeplayer-inventory")
+        public boolean openFakeplayerInventory = false;
+
+        @GlobalConfig(value = "open-fakeplayer-ender-chest", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.EnderChestValidator.class)
+        public String openFakeplayerEnderChest = "false";
+
+        @GlobalConfig("auto-replenish")
+        public boolean autoReplenish = false;
+
+        @GlobalConfig("auto-replenish-from-shulker-box")
+        public boolean autoReplenishFromShulkerBox = false;
+
+        @GlobalConfig(value = "auto-replace-tool", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.AutoReplaceToolValidator.class)
+        public String autoReplaceTool = "false";
+
+        @GlobalConfig(value = "include-in-player-count", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.IncludeInPlayerCountValidator.class)
+        public boolean includeInPlayerCount = true;
+
+        @GlobalConfig(value = "unlock-advancements", validator = org.leavesmc.leaves.bot.FakePlayerConfigValidators.UnlockAdvancementsValidator.class)
+        public boolean unlockAdvancements = true;
+
+        @GlobalConfig("use-npc-metadata")
+        public boolean useNpcMetadata = false;
+
+        @GlobalConfig("restrict-to-creator")
+        public boolean restrictToCreator = true;
     }
 
     @GlobalConfigCategory("modify")

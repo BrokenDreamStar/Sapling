@@ -1,0 +1,330 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 18:50:09 +0800
+Subject: [PATCH] Sapling: GCA and Leaves fake player extensions
+
+
+diff --git a/net/.DS_Store b/net/.DS_Store
+index de27d6d20d1127169c7399ea728f9d955229f312..93f2cae0f72266e5e3872a7297be8f1854bcbfe7 100644
+GIT binary patch
+delta 39
+qcmZoMXffDez{s@Y`s5f!iOF7!T&(u*w0K!3M>48HSeu&}8^r+h;0uQU
+
+delta 39
+qcmZoMXffDez{s@Ne{u|?#AGi<E>@>>-?uE2BN<g8tj*1gjbZ@oa|`AG
+
+diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
+index daa7119b3a23932190d802fa683efecb27496820..32b3b70d05592242af5861755825c8e43ba8d37b 100644
+GIT binary patch
+delta 35
+ncmZoMXffEJ!N~Of?qn@SDb|UV$9Y*Ndos#GSevsMXNmy;*If&M
+
+delta 35
+rcmZoMXffEJ!N~NScd{0v6zhUp{@++8dos$hE;uylJ<H~7#+hOO*klZh
+
+diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
+index 3b23e687ea1e424503c6436abd073e04f9570bdd..17e2385eef055a06baead2890897291055a67087 100644
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -347,6 +347,7 @@ public class Commands {
+         }
+         // Paper end - Brigadier Command API
+         org.leavesmc.leaves.bot.PlayerCommand.register(dispatcher, context); // Sapling - carpet fake player command
++        org.leavesmc.leaves.bot.storage.BotCommand.register(dispatcher); // Sapling - GCA /bot manual save & load command
+     }
+ 
+     public void performPrefixedCommand(final CommandSourceStack sender, String command) {
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 40215c6d5d3a790012d22a3d35d40b8a4ca1d5c9..4634d39f01fc165bf85b60c50c2cafec7682772d 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -911,6 +911,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         this.forceTicks = false; // CraftBukkit
+         //level.entityManager.tick(); // SPIGOT-6526: Load pending entities so they are available to the API // Paper - rewrite chunk system
+         new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent(); // Paper - call WorldLoadEvent
++        org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.onWorldLoaded(this, level); // Sapling - restore resident fake players for dynamically loaded worlds
+     }
+ 
+     protected GlobalPos selectLevelLoadFocusPos() {
+@@ -971,6 +972,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         try {
+             this.isSaving = true;
+             this.getPlayerList().saveAll(); // Paper - Incremental chunk and player saving; diff on change
++            org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.saveResidents(this); // Sapling - save resident fake players
+             boolean result = this.saveAllChunks(silent, flush, force);
+             this.warnOnLowDiskSpace();
+             return result;
+@@ -1013,6 +1015,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+         LOGGER.info("Stopping server");
+         Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
++        org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.onServerStopping(this); // Sapling - save resident fake players and disconnect synchronously before shutdown
+         // CraftBukkit start
+         if (this.server != null) {
+             this.server.spark.disable(); // Paper - spark
+@@ -1628,6 +1631,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             this.isSaving = true;
+             if (playerSaveInterval > 0) {
+                 this.playerList.saveAll(playerSaveInterval);
++                if (this.tickCount % playerSaveInterval == 0) {
++                    org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.saveResidents(this); // Sapling - periodic resident fake player autosave
++                }
+             }
+             if (fullSave) {
+                 this.saveGlobalData(false);
+diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
+index c472f9a3a78d0c701c6206fb6888b1c7aa8a7a9c..704ca769544bc392b74af4733452665b0f4c2c80 100644
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -385,6 +385,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         }
+ 
+         this.saveEverything(false, true, true);
++        org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.onServerLoaded(this); // Sapling - restore resident fake players after worlds and plugins finish loading
+         this.notificationManager().serverStarted();
+         return true;
+     }
+diff --git a/net/minecraft/server/level/ServerPlayerGameMode.java b/net/minecraft/server/level/ServerPlayerGameMode.java
+index 1b140eeb42fd20a678edfc6bc4957fd7656faf71..29a660b6ece08b881f7f695e9af0e26fc06b2865 100644
+--- a/net/minecraft/server/level/ServerPlayerGameMode.java
++++ b/net/minecraft/server/level/ServerPlayerGameMode.java
+@@ -496,7 +496,7 @@ public class ServerPlayerGameMode {
+         return true;
+     }
+ 
+-    public InteractionResult useItem(final ServerPlayer player, final Level level, final ItemStack itemStack, final InteractionHand hand) {
++    public InteractionResult useItem(final ServerPlayer player, final Level level, ItemStack itemStack, final InteractionHand hand) {
+         if (this.gameModeForPlayer == GameType.SPECTATOR) {
+             return InteractionResult.PASS;
+         }
+@@ -505,6 +505,16 @@ public class ServerPlayerGameMode {
+             return InteractionResult.PASS;
+         }
+ 
++        // Sapling start - GCA fake player auto replace tool & pre-use replenishment
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) {
++            org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.checkHandBeforeAction(fakePlayer, hand);
++            org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onBeforeUse(fakePlayer, hand);
++            itemStack = player.getItemInHand(hand);
++            if (itemStack.isEmpty()) {
++                return InteractionResult.PASS;
++            }
++        }
++        // Sapling end
+         int oldCount = itemStack.getCount();
+         int oldDamage = itemStack.getDamageValue();
+         final ItemStack stackBeforeUse = itemStack.copy(); // Paper - Store stack before use for interact prediction check
+@@ -546,6 +556,11 @@ public class ServerPlayerGameMode {
+             // Paper end - Optimize sendAllDataToRemote calls
+         }
+ 
++        // Sapling start - GCA/COA fake player post-use replenishment (single-stack items, buckets, etc.)
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer && result.consumesAction()) {
++            org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onAfterUseOrConsume(fakePlayer, hand, stackBeforeUse);
++        }
++        // Sapling end
+         return result;
+     }
+ 
+@@ -556,7 +571,7 @@ public class ServerPlayerGameMode {
+     public InteractionHand interactHand;
+     public ItemStack interactItemStack;
+     public InteractionResult useItemOn(
+-        final ServerPlayer player, final Level level, final ItemStack itemStack, final InteractionHand hand, final BlockHitResult hitResult
++        final ServerPlayer player, final Level level, ItemStack itemStack, final InteractionHand hand, final BlockHitResult hitResult
+     ) {
+         BlockPos pos = hitResult.getBlockPos();
+         BlockState state = level.getBlockState(pos);
+@@ -621,6 +636,13 @@ public class ServerPlayerGameMode {
+                 return InteractionResult.PASS;
+             }
+         } else {
++            // Sapling start - GCA fake player auto replace tool & pre-use replenishment
++            if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) {
++                org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.checkHandBeforeAction(fakePlayer, hand);
++                org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onBeforeUse(fakePlayer, hand);
++                itemStack = player.getItemInHand(hand);
++            }
++            // Sapling end
+             boolean haveSomethingInOurHands = !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty();
+             boolean suppressUsingBlock = player.isSecondaryUseActive() && haveSomethingInOurHands;
+             ItemStack usedItemStack = itemStack.copy();
+@@ -628,6 +650,9 @@ public class ServerPlayerGameMode {
+                 InteractionResult itemUse = state.useItemOn(player.getItemInHand(hand), level, player, hand, hitResult);
+                 if (itemUse.consumesAction()) {
+                     CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(player, pos, usedItemStack);
++                    if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) { // Sapling - post-use replenishment
++                        org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onAfterUseOrConsume(fakePlayer, hand, usedItemStack);
++                    }
+                     return itemUse;
+                 }
+ 
+@@ -659,6 +684,9 @@ public class ServerPlayerGameMode {
+ 
+                 if (result.consumesAction()) {
+                     CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(player, pos, usedItemStack);
++                    if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) { // Sapling - post-use replenishment
++                        org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onAfterUseOrConsume(fakePlayer, hand, usedItemStack);
++                    }
+                 }
+ 
+                 return result;
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index cf64272e5d12f2f66f36234bd6599472858fd983..3a2289253cdf767b3ef850e31e476d20c8130176 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -662,6 +662,11 @@ public abstract class PlayerList {
+         }
+ 
+         level.removePlayerImmediately(player, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer) { // Sapling - clean up fake player GUI, tool-replacement and auto-fish caches
++            org.leavesmc.leaves.bot.gui.FakePlayerGuiManager.remove(fakePlayer);
++            org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.remove(fakePlayer);
++            org.leavesmc.leaves.bot.item.FakePlayerAutoFish.remove(fakePlayer);
++        }
+         player.retireScheduler(); // Paper - Folia schedulers
+         player.getAdvancements().clearTriggers();
+         this.players.remove(player);
+diff --git a/net/minecraft/server/waypoints/ServerWaypointManager.java b/net/minecraft/server/waypoints/ServerWaypointManager.java
+index b9748a392c9f76e61a1b673085b4dd74c007c70d..d1be5e2c0f0a0c2e3362f7f00c68d9bc911d5dfd 100644
+--- a/net/minecraft/server/waypoints/ServerWaypointManager.java
++++ b/net/minecraft/server/waypoints/ServerWaypointManager.java
+@@ -29,6 +29,11 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
+ 
+     @Override
+     public void trackWaypoint(final WaypointTransmitter waypoint) {
++        // Sapling start - GCA/Leaves fake player locator bar visibility
++        if (!org.leavesmc.leaves.bot.BotSettings.enableLocatorBar() && waypoint instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            return;
++        }
++        // Sapling end
+         this.waypoints.add(waypoint);
+ 
+         if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
+@@ -62,13 +67,17 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
+     }
+ 
+     public void addPlayer(final ServerPlayer player) {
+-        this.players.add(player);
++        // Sapling start - fake players have no client HUD and do not need outbound waypoint packets
++        if (!(player instanceof org.leavesmc.leaves.bot.FakePlayer)) {
++            this.players.add(player);
+ 
+-        if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
+-        for (WaypointTransmitter waypoint : this.waypoints) {
+-            this.createConnection(player, waypoint);
++            if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
++            for (WaypointTransmitter waypoint : this.waypoints) {
++                this.createConnection(player, waypoint);
++            }
++            } // Paper - optimize ServerWaypointManager with locator bar disabled
+         }
+-        } // Paper - optimize ServerWaypointManager with locator bar disabled
++        // Sapling end
+ 
+         if (player.isTransmittingWaypoint()) {
+             this.trackWaypoint(player);
+@@ -76,6 +85,7 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
+     }
+ 
+     public void updatePlayer(final ServerPlayer player) {
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer) return; // Sapling - fake players do not receive waypoint packets
+         if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
+         Map<WaypointTransmitter, WaypointTransmitter.Connection> waypointConnections = this.connections.row(player);
+         SetView<WaypointTransmitter> potentialWaypoints = Sets.difference(this.waypoints, waypointConnections.keySet());
+diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
+index 5928111d34cc99b1e916243eca1070656c746122..fd6cc0039c7527c2712d63daedad8a75c18113aa 100644
+GIT binary patch
+delta 35
+mcmZoMXffEJ!N?T6Z?YDn6suN}GB4|7Pexe?YjZZ^OfdkYg$RKF
+
+delta 35
+mcmZoMXffEJ!N?S7KUs@Wighy6()TQrJsD*otj*bsGsOVAg$mdJ
+
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 09546cc52ada366509f661fd10729e916921c912..9974501117544ad6f97a3100414dfb2a6eac1a42 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -1845,6 +1845,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             this.setHealth(1.0F);
+             protection.applyEffects(protectionItem, this);
+             this.level().broadcastEntityEvent(this, EntityEvent.PROTECTED_FROM_DEATH);
++            // Sapling start - COA fake player auto totem replenishment
++            if (this instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer && usedHand != null && protectionItem != null) {
++                org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onAfterUseOrConsume(fakePlayer, usedHand, protectionItem);
++            }
++            // Sapling end
+         }
+ 
+         return protection != null;
+@@ -4260,8 +4265,8 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         useItem.onUseTick(this.level(), this, this.getUseItemRemainingTicks());
+         // Paper start - lag compensate eating
+         // we add 1 to the expected time to avoid lag compensating when we should not
+-        final boolean shouldLagCompensate = this.useItem.has(DataComponents.FOOD) && this.eatStartTime != -1 && (System.nanoTime() - this.eatStartTime) > ((1L + this.totalEatTimeTicks) * 50L * (1000L * 1000L));
+-        if ((--this.useItemRemaining == 0 || shouldLagCompensate) && !(this instanceof org.leavesmc.leaves.bot.FakePlayer) && !this.level().isClientSide() && !useItem.useOnRelease()) {
++        final boolean shouldLagCompensate = !(this instanceof org.leavesmc.leaves.bot.FakePlayer) && this.useItem.has(DataComponents.FOOD) && this.eatStartTime != -1 && (System.nanoTime() - this.eatStartTime) > ((1L + this.totalEatTimeTicks) * 50L * (1000L * 1000L));
++        if ((--this.useItemRemaining == 0 || shouldLagCompensate) && !this.level().isClientSide() && !useItem.useOnRelease()) {
+             this.useItemRemaining = 0;
+             // Paper end - lag compensate eating
+             this.completeUsingItem();
+@@ -4376,6 +4381,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             } else {
+                 if (!this.useItem.isEmpty() && this.isUsingItem()) {
+                     this.startUsingItem(this.getUsedItemHand(), true); // Paper - Prevent consuming the wrong itemstack
++                    final ItemStack saplingBeforeConsume = (this instanceof org.leavesmc.leaves.bot.FakePlayer) ? this.useItem.copy() : ItemStack.EMPTY; // Sapling - GCA/COA auto replenish
+                     // CraftBukkit start - fire PlayerItemConsumeEvent
+                     ItemStack result;
+                     org.bukkit.event.player.PlayerItemConsumeEvent event = null; // Paper
+@@ -4413,6 +4419,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+                     }
+ 
+                     this.stopUsingItem();
++                    // Sapling start - GCA/COA fake player post-consume replenishment (food, potions, stews)
++                    if (this instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer && !saplingBeforeConsume.isEmpty()) {
++                        org.leavesmc.leaves.bot.item.FakePlayerAutoReplenish.onAfterUseOrConsume(fakePlayer, hand, saplingBeforeConsume);
++                    }
++                    // Sapling end
+                 }
+             }
+         }
+diff --git a/net/minecraft/world/inventory/AbstractContainerMenu.java b/net/minecraft/world/inventory/AbstractContainerMenu.java
+index d97bcfc4734494f740927acda306f4185972225a..881f5e7ee125a7df2f7c10a52b270425e5b03070 100644
+--- a/net/minecraft/world/inventory/AbstractContainerMenu.java
++++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
+@@ -705,8 +705,13 @@ public abstract class AbstractContainerMenu {
+         Slot slot = getSlot(slotIndex);
+         ItemStack itemStack = slot.getItem();
+         net.minecraft.world.item.component.CustomData customData = itemStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+-        if (customData != null && customData.contains("Leaves.Gui.Placeholder")) {
+-            return !customData.copyTag().getBoolean("Leaves.Gui.Placeholder").orElse(false);
++        if (customData != null) {
++            if (customData.contains("Leaves.Gui.Placeholder") && customData.copyTag().getBoolean("Leaves.Gui.Placeholder").orElse(false)) {
++                return false;
++            }
++            if (customData.contains("GcaClear") && customData.copyTag().getBoolean("GcaClear").orElse(false)) {
++                return false;
++            }
+         }
+         return true;
+     }
+diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
+index ef01ab748b9476592be083b7429dc09121019a3a..915001209002232247b00bcc49626b42dc9c7d1f 100644
+--- a/net/minecraft/world/item/ItemStack.java
++++ b/net/minecraft/world/item/ItemStack.java
+@@ -738,9 +738,15 @@ public final class ItemStack implements DataComponentHolder, ItemInstance, Chang
+     public void hurtAndBreak(final int amount, final LivingEntity owner, final EquipmentSlot slot, final boolean force) {
+         // Paper end - add param to skip infinite mats check
+         if (owner.level() instanceof ServerLevel serverLevel) {
++            final Item damagedItemType = this.getItem(); // Sapling - GCA fake player auto replace tool
+             this.hurtAndBreak(
+                 amount, serverLevel, owner, brokenItem -> {if (slot != null) owner.onEquippedItemBroken(brokenItem, slot); }, force // Paper - Add EntityDamageItemEvent & itemstack damage API - do not process entity related callbacks when damaging from API
+             );
++            // Sapling start - GCA fake player auto replace tool
++            if (owner instanceof org.leavesmc.leaves.bot.FakePlayer fakePlayer && slot != null) {
++                org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.onItemHurtAndBreak(fakePlayer, damagedItemType, slot);
++            }
++            // Sapling end
+         }
+     }
+ 

@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 23:19:14 +0800
+Subject: [PATCH] Sapling: optional dynamic NPC metadata on fake players
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+index 96ae99a1e4003b9404e189b3eb20952a4cad7c68..a503acd8278b42d668057169380f2a1ef7242b9e 100644
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -2382,6 +2382,71 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+         }
+     }
+ 
++    // Sapling start - optional dynamic "NPC" metadata for fake players (AuthMe / mcMMO / anti-cheat compatibility)
++    private static final MetadataValue FAKE_NPC_METADATA_VALUE = new MetadataValue() {
++        @Override
++        public Object value() {
++            return Boolean.TRUE;
++        }
++
++        @Override
++        public int asInt() {
++            return 1;
++        }
++
++        @Override
++        public float asFloat() {
++            return 1.0F;
++        }
++
++        @Override
++        public double asDouble() {
++            return 1.0D;
++        }
++
++        @Override
++        public long asLong() {
++            return 1L;
++        }
++
++        @Override
++        public short asShort() {
++            return 1;
++        }
++
++        @Override
++        public byte asByte() {
++            return 1;
++        }
++
++        @Override
++        public boolean asBoolean() {
++            return true;
++        }
++
++        @Override
++        public String asString() {
++            return "true";
++        }
++
++        @Override
++        public @Nullable Plugin getOwningPlugin() {
++            return null;
++        }
++
++        @Override
++        public void invalidate() {
++        }
++    };
++    private static final List<MetadataValue> FAKE_NPC_METADATA_LIST = List.of(FAKE_NPC_METADATA_VALUE);
++
++    private boolean hasDynamicFakeNpcMetadata(String metadataKey) {
++        return "NPC".equals(metadataKey)
++            && org.leavesmc.leaves.bot.BotSettings.useNpcMetadata()
++            && this.getHandle() instanceof org.leavesmc.leaves.bot.FakePlayer;
++    }
++    // Sapling end - optional dynamic "NPC" metadata for fake players (AuthMe / mcMMO / anti-cheat compatibility)
++
+     @Override
+     public void setMetadata(String metadataKey, MetadataValue newMetadataValue) {
+         this.server.getPlayerMetadata().setMetadata(this, metadataKey, newMetadataValue);
+@@ -2389,11 +2454,28 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+ 
+     @Override
+     public List<MetadataValue> getMetadata(String metadataKey) {
+-        return this.server.getPlayerMetadata().getMetadata(this, metadataKey);
++        // Sapling start - optional dynamic "NPC" metadata for fake players
++        List<MetadataValue> stored = this.server.getPlayerMetadata().getMetadata(this, metadataKey);
++        if (this.hasDynamicFakeNpcMetadata(metadataKey)) {
++            if (stored.isEmpty()) {
++                return FAKE_NPC_METADATA_LIST;
++            }
++            List<MetadataValue> combined = new ArrayList<>(stored.size() + 1);
++            combined.add(FAKE_NPC_METADATA_VALUE);
++            combined.addAll(stored);
++            return List.copyOf(combined);
++        }
++        return stored;
++        // Sapling end - optional dynamic "NPC" metadata for fake players
+     }
+ 
+     @Override
+     public boolean hasMetadata(String metadataKey) {
++        // Sapling start - optional dynamic "NPC" metadata for fake players
++        if (this.hasDynamicFakeNpcMetadata(metadataKey)) {
++            return true;
++        }
++        // Sapling end - optional dynamic "NPC" metadata for fake players
+         return this.server.getPlayerMetadata().hasMetadata(this, metadataKey);
+     }
+ 

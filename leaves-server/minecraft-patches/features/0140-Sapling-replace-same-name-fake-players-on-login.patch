@@ -1,0 +1,108 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 22:47:27 +0800
+Subject: [PATCH] Sapling: replace same-name fake players on login
+
+
+diff --git a/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java b/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+index f775139fcb1058a1f5f8adc4556f25fda2a37367..8ed38c2fcfa9750a1711dac019bb58a71789c51e 100644
+--- a/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+@@ -202,6 +202,7 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
+ 
+         try {
+             PlayerList playerList = this.server.getPlayerList();
++            playerList.disconnectFakePlayersWithProfile(this.gameProfile); // Sapling - let same-UUID or same-name fake player yield if spawned during configuration
+             if (playerList.getPlayer(this.gameProfile.id()) != null) {
+                 this.disconnect(PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
+                 return;
+diff --git a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+index d8e396e1eb6b4ace01756971f5a464e0655a01cd..ce33ba872653114fd1e4bcea107c0401b240fae3 100644
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+@@ -156,7 +156,8 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
+     }
+ 
+     private boolean isPlayerAlreadyInWorld(final GameProfile gameProfile) {
+-        return this.server.getPlayerList().getPlayer(gameProfile.id()) != null;
++        return this.server.getPlayerList().getPlayer(gameProfile.id()) != null
++            || this.server.getPlayerList().getPlayerByName(gameProfile.name()) instanceof org.leavesmc.leaves.bot.FakePlayer; // Sapling - wait until same-name fake player is removed
+     }
+ 
+     @Override
+diff --git a/net/minecraft/server/network/config/PrepareSpawnTask.java b/net/minecraft/server/network/config/PrepareSpawnTask.java
+index f6601bc30fa37a309923ea9883b04233f83b2c0b..88a91be705dfc6e1eb8e028074a89985c368a552 100644
+--- a/net/minecraft/server/network/config/PrepareSpawnTask.java
++++ b/net/minecraft/server/network/config/PrepareSpawnTask.java
+@@ -52,6 +52,7 @@ public class PrepareSpawnTask implements ConfigurationTask {
+ 
+     @Override
+     public void start(final Consumer<Packet<?>> connection) {
++        this.server.getPlayerList().disconnectFakePlayersWithProfile(this.profile); // Sapling - save and remove same-UUID/same-name fake player before reading playerdata
+         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+             Optional<ValueInput> loadedData = this.server
+                 .getPlayerList()
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index d7a063328a522990f96e769f9923ba0a74840fea..0e365e16e855f6c7383f00111a2a13f13209e181 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -744,12 +744,44 @@ public abstract class PlayerList {
+         }
+     }
+ 
++    // Sapling start - disconnect same-UUID or same-name fake players so real players can replace them
++    public boolean disconnectFakePlayersWithProfile(final GameProfile profile) {
++        UUID playerId = profile.id();
++        Set<ServerPlayer> fakeDupes = Sets.newIdentityHashSet();
++
++        for (ServerPlayer player : this.players) {
++            if (player instanceof org.leavesmc.leaves.bot.FakePlayer
++                && (player.getUUID().equals(playerId) || player.getGameProfile().name().equalsIgnoreCase(profile.name()))) {
++                fakeDupes.add(player);
++            }
++        }
++
++        ServerPlayer byUuid = this.playersByUUID.get(playerId);
++        if (byUuid instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            fakeDupes.add(byUuid);
++        }
++
++        ServerPlayer byName = this.getPlayerByName(profile.name());
++        if (byName instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            fakeDupes.add(byName);
++        }
++
++        for (ServerPlayer fake : fakeDupes) {
++            fake.connection.disconnect(DUPLICATE_LOGIN_DISCONNECT_MESSAGE, io.papermc.paper.connection.DisconnectionReason.DUPLICATE_LOGIN_MESSAGE);
++        }
++
++        return !fakeDupes.isEmpty();
++    }
++    // Sapling end - disconnect same-UUID or same-name fake players so real players can replace them
++
+     public boolean disconnectAllPlayersWithProfile(final GameProfile profile) { // Paper - validate usernames
+         UUID playerId = profile.id(); // Paper - validate usernames
+         Set<ServerPlayer> dupes = Sets.newIdentityHashSet();
+ 
+         for (ServerPlayer player : this.players) {
+-            if (player.getUUID().equals(playerId) || (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode() && player.getGameProfile().name().equalsIgnoreCase(profile.name()))) { // Paper - validate usernames
++            if (player.getUUID().equals(playerId)
++                || (player instanceof org.leavesmc.leaves.bot.FakePlayer && player.getGameProfile().name().equalsIgnoreCase(profile.name())) // Sapling - replace same-name fake player regardless of online/proxy mode
++                || (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode() && player.getGameProfile().name().equalsIgnoreCase(profile.name()))) { // Paper - validate usernames
+                 dupes.add(player);
+             }
+         }
+@@ -759,6 +791,13 @@ public abstract class PlayerList {
+             dupes.add(serverPlayer);
+         }
+ 
++        // Sapling start - ensure case-insensitive playersByName fake player entry is also disconnected
++        ServerPlayer sameNamePlayer = this.getPlayerByName(profile.name());
++        if (sameNamePlayer instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            dupes.add(sameNamePlayer);
++        }
++        // Sapling end - ensure case-insensitive playersByName fake player entry is also disconnected
++
+         for (ServerPlayer player : dupes) {
+             player.connection.disconnect(DUPLICATE_LOGIN_DISCONNECT_MESSAGE, io.papermc.paper.connection.DisconnectionReason.DUPLICATE_LOGIN_MESSAGE); // Paper - disconnect API
+         }
