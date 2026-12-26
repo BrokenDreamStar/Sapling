@@ -1,62 +1,39 @@
-Leaves
+Sapling
 ===========
 
-[![Leaves CI](https://github.com/LeavesMC/Leaves/actions/workflows/build.yml/badge.svg)](https://github.com/LeavesMC/Leaves/actions/workflows/leaves.yml)
-[![Leaves Download](https://img.shields.io/github/downloads/LeavesMC/Leaves/total?color=0&logo=github)](https://github.com/LeavesMC/Leaves/releases/latest)
-[![Discord](https://badgen.net/discord/online-members/5hgtU72w33?icon=discord&label=Discord&list=what)](https://discord.gg/5hgtU72w33)
-[![QQ](https://img.shields.io/badge/QQ_Unofficial-815857713-blue)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=nisbmnCFeEJCcYWBQ10th4Fu99XWklH4&authKey=8VlUxSdrFCIwmIpxFQIGR8%2BXvIQ2II%2Bx2JfxuQ8amr9UKgINh%2BdXjudQfc%2FIeTO5&noverify=0&group_code=815857713)
+[![Sapling Releases](https://img.shields.io/github/v/release/BrokenDreamStar/Sapling?include_prereleases&label=release&logo=github)](https://github.com/BrokenDreamStar/Sapling/releases)
+[![Sapling Downloads](https://img.shields.io/github/downloads/BrokenDreamStar/Sapling/total?color=0&logo=github)](https://github.com/BrokenDreamStar/Sapling/releases)
 
-[English](README.md) | **中文**
+> 基于 [Paper](https://github.com/PaperMC/Paper) 与 [Leaves](https://github.com/LeavesMC/Leaves) 的 Minecraft 26.x 生电与插件兼容服务端
 
-> 一个致力于修复原版服务端被破坏特性的 [Paper](https://github.com/PaperMC/Paper) 分支
+## 核心特性
 
-> 你可以在 [这里](https://docs.leavesmc.org/zh_Hans/leaves/reference/configuration) 查看所有的修改和修复内容
+- **100% Paper 插件兼容**：坚守 Paper/Bukkit API 与事件语义兼容，支持 `papermc:paper` / `leavesmc:leaves` / `sapling:sapling` 品牌检测。
+- **原版机制恢复与生电协议**：继承 Leaves 原版行为恢复配置（`leaves.yml`）与客户端生电协议支持。
+- **Fabric Carpet / GCA / COA 假人体系**：完整移植 Carpet `/player` 动作系统并内置 `/bot` 持久化、编组、常驻假人、背包 GUI、自动补货与细粒度 `sapling.bot.*` 权限。
+- **强化版 Leavesclip Mixin 子系统**：打通 `PREINIT -> INIT -> DEFAULT` 完整生命周期并支持 `JAVA_25`。
+- **严格行为中立的性能优化**：零 RNG 扰动、零 Tick 顺序改动的微架构优化，全部可配置开关。
 
 ## 对于服务器管理员
-此分支使用与 Paper 一致的 leavesclip(paperclip的分支) 分发
 
-你可以从 [此处](https://github.com/LeavesMC/Leaves/releases/latest) 下载最新的构建结果 (1.21.x)
+Sapling 使用 `leavesclip`（Paperclip 衍生启动器）分发，可通过 [Releases](https://github.com/BrokenDreamStar/Sapling/releases) 下载构建产物，或参考下方指南自行构建。
 
-也可以通过 [此处](#自行构建) 的指南自行构建
-
-如果你想要获得更多信息，那么你可以访问我们的 [文档](https://docs.leavesmc.org/zh_Hans/leaves/guides/getting-started)
-
-## 对于插件开发者
-Leaves-API:
-```kotlin
-maven {
-    name = "leavesmc-repo"
-    url = "https://repo.leavesmc.org/snapshots/"
-}
-
-dependencies {
-    compileOnly("org.leavesmc.leaves:leaves-api:1.21.10-R0.1-SNAPSHOT")
-}
- ```
-
-如果你要将 Leaves 作为依赖,那么你必须进行 [自行构建](#自行构建)
-
-Leaves-Server:
-```kotlin
-dependencies {
-    compileOnly("org.leavesmc.leaves:leaves:1.21.10-R0.1-SNAPSHOT")
-}
- ```
+- 管理命令同时支持 `/sapling` 与 `/leaves`（例如 `/sapling reload`、`/sapling update`、`/sapling config`、`/sapling report`）。
+- 启用 Mixin 插件支持可在启动参数中添加 `-Dsapling.enable.mixin=true`（兼容 `-Dleavesclip.enable.mixin=true`）。
 
 ## 自行构建
 
-你需要最低 JDK 21 和一个可以正常访问各种 git/maven 库的网络
+环境要求：**JDK 25**、Git 及正常网络环境。
 
-首先克隆此储存库，然后在你的终端里依次执行 `./gradlew applyAllPatches` 和 `./gradlew createMojmapLeavesclipJar`
+```bash
+git clone https://github.com/BrokenDreamStar/Sapling.git
+cd Sapling
+./gradlew applyAllPatches
+./gradlew createLeavesclipJar
+```
 
-最后 你可以在 `leaves-server/build/libs` 文件夹里找到对应的jar文件
+构建完成后可在 `leaves-server/build/libs/sapling-<mcVersion>-<buildNumber>.jar`（例如 `sapling-26.3-1.jar`）获取可直接运行的服务端核心。
 
-## 对于想要出一份力的开发者
+## 参与贡献
 
-可查看 [贡献须知](docs/CONTRIBUTING_cn.md)
-
-## 特别感谢
-
-[<img src="https://user-images.githubusercontent.com/21148213/121807008-8ffc6700-cc52-11eb-96a7-2f6f260f8fda.png" alt="" width="150">](https://www.jetbrains.com)
-
-[JetBrains](https://www.jetbrains.com/)，IntelliJ IDEA 的创造者，为 Leaves 提供了 [开源许可证](https://www.jetbrains.com/opensource/)。我们极力推荐使用 IntelliJ IDEA 作为你的 IDE。
+请阅读 [贡献指南](docs/CONTRIBUTING_cn.md)（[English](docs/CONTRIBUTING.md)）。
