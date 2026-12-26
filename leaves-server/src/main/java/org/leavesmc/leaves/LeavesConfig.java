@@ -753,6 +753,9 @@ public final class LeavesConfig {
 
         @GlobalConfig("follow-tick-sequence-merge")
         public boolean followTickSequenceMerge = false;
+
+        @GlobalConfig(value = "command-profile", validator = org.leavesmc.leaves.profiler.CommandProfileConfigValidator.class)
+        public String commandProfile = "ops";
     }
 
     public static PerformanceConfig performance = new PerformanceConfig();

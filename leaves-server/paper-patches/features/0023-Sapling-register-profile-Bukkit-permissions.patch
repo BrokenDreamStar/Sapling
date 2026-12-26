@@ -1,0 +1,18 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Fri, 25 Dec 2026 09:59:34 +0800
+Subject: [PATCH] Sapling: register /profile Bukkit permissions
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/util/permissions/CraftDefaultPermissions.java b/src/main/java/org/bukkit/craftbukkit/util/permissions/CraftDefaultPermissions.java
+index 723c886b5fdd36f2162e6e0e49b740ca4f92456b..9b54c055fd75fe37152f0baec8cf607f9419ffee 100644
+--- a/src/main/java/org/bukkit/craftbukkit/util/permissions/CraftDefaultPermissions.java
++++ b/src/main/java/org/bukkit/craftbukkit/util/permissions/CraftDefaultPermissions.java
+@@ -17,6 +17,7 @@ public final class CraftDefaultPermissions {
+         DefaultPermissions.registerPermission(CraftDefaultPermissions.ROOT + ".debugstick.always", "Gives the user the ability to use the debug stick in all game modes", org.bukkit.permissions.PermissionDefault.FALSE/* , parent */); // Paper - should not have this parent, as it's not a "vanilla" utility
+         DefaultPermissions.registerPermission(CraftDefaultPermissions.ROOT + ".commandblock", "Gives the user the ability to use command blocks.", org.bukkit.permissions.PermissionDefault.OP, parent); // Paper
+         org.leavesmc.leaves.bot.PlayerPermissions.syncRegistration(); // Sapling - register fake player Bukkit permissions
++        org.leavesmc.leaves.profiler.ProfilePermissions.syncRegistration(); // Sapling - register /profile Bukkit permissions
+         parent.recalculatePermissibles();
+     }
+ }
