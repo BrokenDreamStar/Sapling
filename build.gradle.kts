@@ -46,11 +46,11 @@ subprojects {
 
     extensions.configure<PublishingExtension> {
         repositories {
-            maven("https://repo.leavesmc.org/snapshots") {
-                name = "leaves"
+            maven("https://maven.pkg.github.com/BrokenDreamStar/Sapling") {
+                name = "github"
                 credentials(PasswordCredentials::class) {
-                    username = System.getenv("LEAVES_USERNAME")
-                    password = System.getenv("LEAVES_PASSWORD")
+                    username = System.getenv("GITHUB_ACTOR")
+                    password = System.getenv("GITHUB_TOKEN")
                 }
             }
         }

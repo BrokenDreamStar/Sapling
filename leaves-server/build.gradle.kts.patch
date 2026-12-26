@@ -5,7 +5,7 @@
  import io.papermc.paperweight.attribute.DevBundleOutput
  import io.papermc.paperweight.util.*
  import java.time.Instant
-@@ -7,35 +_,51 @@
+@@ -7,35 +_,62 @@
      `java-library`
      `maven-publish`
      idea
@@ -51,9 +51,20 @@
  
 -paperCheckstyle {
 -    directoriesToSkipFile = layout.projectDirectory.file(".checkstyle/ignored_directories.txt")
-+// Sapling - name the runnable release jar after the fork (drop the launcher suffix)
++// Sapling - name the runnable release jar sapling-<mcVersion>-<buildNumber>.jar
++val saplingMcVersion = rootProject.providers.gradleProperty("mcVersion")
++val saplingBuildNumber = providers.environmentVariable("BUILD_NUMBER")
++    .filter { it.isNotBlank() }
++    .orElse(rootProject.providers.gradleProperty("buildNumber").filter { it.isNotBlank() })
++
 +tasks.named<io.papermc.paperweight.tasks.CreateLeavesclipJar>("createLeavesclipJar") {
-+    outputZip.set(layout.buildDirectory.file("libs/sapling-${project.version}.jar"))
++    outputZip.set(
++        layout.buildDirectory.file(
++            saplingMcVersion.zip(saplingBuildNumber.orElse("DEV")) { mcVer, buildNum ->
++                "libs/sapling-$mcVer-$buildNum.jar"
++            }
++        )
++    )
  }
  
  tasks.generateDevelopmentBundle {
@@ -117,7 +128,7 @@
      runtimeOnly("org.xerial:sqlite-jdbc:3.49.1.0")
      runtimeOnly("com.mysql:mysql-connector-j:9.2.0")
      runtimeOnly("com.lmax:disruptor:3.4.4")
-@@ -167,26 +_,36 @@
+@@ -167,27 +_,62 @@
      implementation("me.lucko:spark-paper:1.10.191")
  }
  
@@ -131,12 +142,39 @@
 +}
 +// Leaves end - hide irrelevant compilation warnings
 +
++// Sapling start - patch leavesclip for dynamic ASM 9.x minor mapping, JAVA_25 and DEFAULT phase
++val leavesclipPatch = sourceSets.create("leavesclipPatch") {
++    java { srcDir("src/leavesclipPatch/java") }
++    compileClasspath = configurations.named("leavesclip").get()
++}
++tasks.named<JavaCompile>(leavesclipPatch.compileJavaTaskName) {
++    options.release = 21
++    options.compilerArgs.remove("--add-modules=jdk.incubator.vector")
++}
++val patchLeavesclipJar = tasks.register<Jar>("patchLeavesclipJar") {
++    archiveBaseName.set("leavesclip-patched")
++    destinationDirectory.set(layout.buildDirectory.dir("tmp/leavesclip"))
++    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
++    manifest {
++        attributes("Main-Class" to "org.leavesmc.leavesclip.Main")
++    }
++    from(leavesclipPatch.output)
++    from(configurations.named("leavesclip").map { services.archiveOperations.zipTree(it.singleFile) })
++}
++tasks.named<io.papermc.paperweight.tasks.CreateBundlerJar>("createBundlerJar") {
++    paperclip.setFrom(patchLeavesclipJar.flatMap { it.archiveFile })
++}
++// Sapling end - patch leavesclip
++
  tasks.jar {
      manifest {
          val git = Git(rootProject.layout.projectDirectory.path)
-         val mcVersion = rootProject.providers.gradleProperty("mcVersion").get()
-         val build = System.getenv("BUILD_NUMBER") ?: null
+-        val mcVersion = rootProject.providers.gradleProperty("mcVersion").get()
+-        val build = System.getenv("BUILD_NUMBER") ?: null
 -        val buildTime = providers.environmentVariable("BUILD_STARTED_AT").map(Instant::parse).orElse(Instant.EPOCH).get()
++        val mcVersion = saplingMcVersion.get()
++        val build = saplingBuildNumber.orNull
++        val numericBuild = build?.takeIf { it.toIntOrNull() != null }
 +        val buildTime = Instant.now() // Leaves - always use build time
          val gitHash = git.exec(providers, "rev-parse", "--short=7", "HEAD").get().trim()
          val implementationVersion = "$mcVersion-${build ?: "DEV"}-$gitHash"
@@ -154,12 +192,14 @@
 -            "Specification-Vendor" to "Paper Team",
 -            "Brand-Id" to "papermc:paper",
 -            "Brand-Name" to "Paper",
+-            "Build-Number" to (build ?: ""),
 +            "Specification-Vendor" to "Sapling Team", // Sapling - build change
 +            "Brand-Id" to "leavesmc:leaves", // Sapling - keep Leaves brand id for plugin compatibility
 +            "Brand-Name" to "Sapling", // Sapling - build change
-             "Build-Number" to (build ?: ""),
++            "Build-Number" to (numericBuild ?: ""),
              "Build-Time" to buildTime.toString(),
              "Git-Branch" to gitBranch,
+             "Git-Commit" to gitHash,
 @@ -264,7 +_,7 @@
      )
  }
