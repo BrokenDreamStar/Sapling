@@ -4,24 +4,6 @@ Date: Wed, 23 Dec 2026 18:50:09 +0800
 Subject: [PATCH] Sapling: GCA and Leaves fake player extensions
 
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index de27d6d20d1127169c7399ea728f9d955229f312..93f2cae0f72266e5e3872a7297be8f1854bcbfe7 100644
-GIT binary patch
-delta 39
-qcmZoMXffDez{s@Y`s5f!iOF7!T&(u*w0K!3M>48HSeu&}8^r+h;0uQU
-
-delta 39
-qcmZoMXffDez{s@Ne{u|?#AGi<E>@>>-?uE2BN<g8tj*1gjbZ@oa|`AG
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index daa7119b3a23932190d802fa683efecb27496820..32b3b70d05592242af5861755825c8e43ba8d37b 100644
-GIT binary patch
-delta 35
-ncmZoMXffEJ!N~Of?qn@SDb|UV$9Y*Ndos#GSevsMXNmy;*If&M
-
-delta 35
-rcmZoMXffEJ!N~NScd{0v6zhUp{@++8dos$hE;uylJ<H~7#+hOO*klZh
-
 diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
 index 3b23e687ea1e424503c6436abd073e04f9570bdd..17e2385eef055a06baead2890897291055a67087 100644
 --- a/net/minecraft/commands/Commands.java
@@ -170,7 +152,7 @@ index 1b140eeb42fd20a678edfc6bc4957fd7656faf71..29a660b6ece08b881f7f695e9af0e26f
  
                  return result;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index cf64272e5d12f2f66f36234bd6599472858fd983..3a2289253cdf767b3ef850e31e476d20c8130176 100644
+index 842152a53233f3adddb9ecb80f6bd9beaf8b9be9..0c3bbe8afbbdfcf66fb3731cfbd9845bdd91bd18 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -662,6 +662,11 @@ public abstract class PlayerList {
@@ -232,15 +214,6 @@ index b9748a392c9f76e61a1b673085b4dd74c007c70d..d1be5e2c0f0a0c2e3362f7f00c68d9bc
          if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
          Map<WaypointTransmitter, WaypointTransmitter.Connection> waypointConnections = this.connections.row(player);
          SetView<WaypointTransmitter> potentialWaypoints = Sets.difference(this.waypoints, waypointConnections.keySet());
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index 5928111d34cc99b1e916243eca1070656c746122..fd6cc0039c7527c2712d63daedad8a75c18113aa 100644
-GIT binary patch
-delta 35
-mcmZoMXffEJ!N?T6Z?YDn6suN}GB4|7Pexe?YjZZ^OfdkYg$RKF
-
-delta 35
-mcmZoMXffEJ!N?S7KUs@Wighy6()TQrJsD*otj*bsGsOVAg$mdJ
-
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
 index 09546cc52ada366509f661fd10729e916921c912..9974501117544ad6f97a3100414dfb2a6eac1a42 100644
 --- a/net/minecraft/world/entity/LivingEntity.java

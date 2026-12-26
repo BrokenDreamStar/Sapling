@@ -6,24 +6,6 @@ Subject: [PATCH] Sapling: Lithium optimize pathfinding node evaluation
 Port ai.pathing from Lithium (CaffeineMC/lithium, by JellySquid and 2No2Name, licensed under LGPL-3.0).
 Caches static BlockState PathTypes and chunk-section neighbor safety with tag-reload invalidation while preserving Paper's no-chunk-load pathfinding semantics.
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index 14404beae311d50941855c74b0972d89382f0869..5b2d901c18ccac9cc453ea62294f8ae29b346e52 100644
-GIT binary patch
-delta 34
-qcmZoMXffDez{s>FYjO;u#AGkVc&0pu%^MlR*d{ixZD!~A%MSp+%?kYh
-
-delta 34
-qcmZoMXffDez{sQ@I5~z<VzL)wJX7w5%^MlR*d{ixZD!~A%MSpzy9(9-
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index affd3a1711cca1b33646afa425504c71f3514d78..4ac2a3cb2e8cf3634786cf5e03ca52deae50ab5f 100644
-GIT binary patch
-delta 27
-jcmZoMXffEJ!N@f8!elMRgo%l(HZNej%(|JK<1aq|j`0d%
-
-delta 29
-lcmZoMXffEJ!N_FYF<FZ-fl*-dM8-0<i4AO<**X650|0|e2;2Yw
-
 diff --git a/net/minecraft/core/MappedRegistry.java b/net/minecraft/core/MappedRegistry.java
 index cc04152753121f47df66b9b75fd87773f04a60f2..a2f772dae8882e7c560286096160b88e46a7859a 100644
 --- a/net/minecraft/core/MappedRegistry.java
@@ -52,15 +34,6 @@ index cc04152753121f47df66b9b75fd87773f04a60f2..a2f772dae8882e7c560286096160b88e
      }
  
      public void bindAllTagsToEmpty() {
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index 42431601e5abcb56383210f43cc8f1e8349fa8a4..60760be40e941e0a3afa23aafa44c60ef70f28a0 100644
-GIT binary patch
-delta 47
-zcmZoMXffEJ!N_!V<76#HDVCq=C+1D|V3dO}vKSQ@7i^x$SjIN7fo(H8$6tN`ox>3o
-
-delta 45
-xcmZoMXffEJ!N{~UZL$`l6bsK5d;iHEjB*f07Nf$%#8sOYFkWWe%+B$b9{@RQ4tW3o
-
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
 index 44a945d4df3d6acb5a45a2c1cc8d14e216ff946c..9f919323610d541bf70feaed9377dc6643c97564 100644
 --- a/net/minecraft/world/level/Level.java

@@ -319,7 +319,7 @@ public class PlayerCommand
             Messenger.m(context.getSource(), "r Player ", "rb " + playerName, "r  is banned on this server");
             return true;
         }
-        if (manager.isUsingWhitelist() && manager.isWhiteListed(profile) && !PlayerPermissions.canSpawnWhitelisted(context.getSource()))
+        if (manager.isUsingWhitelist() && (manager.getOps().get(profile) != null || manager.getWhiteList().isWhiteListed(profile)) && !PlayerPermissions.canSpawnWhitelisted(context.getSource()))
         {
             Messenger.m(context.getSource(), "r Whitelisted players can only be spawned by operators");
             return true;

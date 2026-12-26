@@ -4,15 +4,6 @@ Date: Wed, 23 Dec 2026 22:08:27 +0800
 Subject: [PATCH] Sapling: protect fake players from /ban-ip and /kick
 
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index a140326c0d625c8fd24ce2f577846f7f030345ff..4bb059b940422b6c91776579ee56547338923739 100644
-GIT binary patch
-delta 19
-acmZoMXffDez{qrb^5hssiOpV&yTkxPIR<<H
-
-delta 19
-acmZoMXffDez{s@Y`s5f!iOpV&yTkxRJO;4<
-
 diff --git a/net/minecraft/server/commands/BanIpCommands.java b/net/minecraft/server/commands/BanIpCommands.java
 index b06c50beffba038329edc20d8d784b9a95f69a2a..c687ec56d0a931e4454461318937f2a06788faa7 100644
 --- a/net/minecraft/server/commands/BanIpCommands.java
@@ -78,7 +69,7 @@ index 94472181457c43426154c554a113009094214ce6..4ccf540e8922f78cb8c98d57f0b7edc8
              }
          }
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 41e2021eb6aef8e11681a5fbe44ee9fd7fd372cd..d7a063328a522990f96e769f9923ba0a74840fea 100644
+index 36b328bb9d02d4b1e2d42b7c661b945c4856db44..f784e83e4ae59b19aa4965ec9e2e1f68eb2aa6cc 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -1270,7 +1270,7 @@ public abstract class PlayerList {

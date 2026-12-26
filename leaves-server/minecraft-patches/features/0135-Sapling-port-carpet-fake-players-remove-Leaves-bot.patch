@@ -4,41 +4,6 @@ Date: Tue, 24 Nov 2026 00:04:24 +0800
 Subject: [PATCH] Sapling: port carpet fake players, remove Leaves bot
 
 
-diff --git a/.DS_Store b/.DS_Store
-index 5986edcdf24ad5c86189a612273fd05f4d92a5ee..4a388c671cef7047cee16808fe280f629cadde4a 100644
-GIT binary patch
-delta 216
-zcmZoMXffEJ!dTB}@~e=6fq{iVk0G5Qlc6Lx-^C><CqD@&#=+Y*{ToZc2}e}<6uj~U
-z8HT~h`MCu^Jq(OhAd-QZA&()Ip(H0ANoK+BV6e>O#f*aXGRD4dq4q%4=H?@8!IVX|
-VgDE#*Gb0ll+r$FC&Fmb1`2ldBG=cyC
-
-delta 216
-zcmZoMXffEJ!dTCc@!}l=0|N_#9z!}qCPPVXzKcszPJR+ljHC45ttBi4Cmd1bQ}D_c
-zWEch~=jRpx^)N8D8h|KfhCGH;hLW6gB$?XsO<<YHix~y&FP&3{*#lLZn~$&sQx@3{
-VCVzv?j7)576ASn@vvd6A2LO2QIAZ_+
-
-diff --git a/net/.DS_Store b/net/.DS_Store
-index e78291f17467fbd2f96810cb53ce4ce11c54d960..de27d6d20d1127169c7399ea728f9d955229f312 100644
-GIT binary patch
-delta 53
-zcmZoMXffEJ&&a%BvH#>4Mv2K@j9e^E>Ar6#M=+{E7)^}oOt}u5H!_B?O>AJ>%+B$b
-F9{|oV5kLR{
-
-delta 53
-zcmZoMXffEJ&&XUGzix62qr_w{MlP1e0xC-;M=+{E7)^}oO#T9!H!_B?O>AJ>%+B$b
-F9{|D)5Sjo0
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index 8e67d71d437d135278d47e76312bcba1d8fe203d..daa7119b3a23932190d802fa683efecb27496820 100644
-GIT binary patch
-delta 49
-zcmV-10M7q}FoZC$CjkTK=M9r80U89L+E4bANC6%Mpu&>xlWGAU0#eYkkpXrFk$?uX
-H2MGNS&|?yV
-
-delta 49
-zcmZoMXffEJ&d7Xmi~M9QMk$t=7qb>k_F$BQFtQlsnd}@kPh>1(o7lj%nVsV=KLD)6
-B5b*#2
-
 diff --git a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
 index 7f2ff55dbcc2f8e259590d9a4d1c7eeae520466e..b938e10fe5b5f3aae1d18ee769827535ed543a9c 100644
 --- a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
@@ -327,7 +292,7 @@ index 3f11fabc3a9beb8942f5f26236dc0bbca3605a18..c531d9fcc720010986ce7e97d4d6bb48
          boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
          CachedUserNameToIdResolver.GameProfileInfo profileInfo = this.profilesByName.get(userName);
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 48c23be82af8abf74a8a6330ad284a994689f1fa..cf64272e5d12f2f66f36234bd6599472858fd983 100644
+index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9beaf8b9be9 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -212,19 +212,6 @@ public abstract class PlayerList {
@@ -500,17 +465,6 @@ index 654e7956e7d540842a16d797247b6aa1d5bcd280..b9748a392c9f76e61a1b673085b4dd74
          this.players.add(player);
  
          if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index 1eec170675f0567d6537c5516a44f166d5b887c8..5928111d34cc99b1e916243eca1070656c746122 100644
-GIT binary patch
-delta 49
-zcmZoMXffEJ&d6L6Xg^ttQHo_U)6(~oJs9O6j4VcZrZoziCo-0?O>AJ>%+B$b9{`28
-B5Cs4L
-
-delta 48
-zcmZoMXffEJ&d6NkXfRoeQHteG`-9h$Js9O6j4VcZ#^n<eS8ZOvc$sxGJI7ys0J3uu
-AxBvhE
-
 diff --git a/net/minecraft/world/TickRateManager.java b/net/minecraft/world/TickRateManager.java
 index fbd04bd1e21fe5930ad02b7527a72281b5784b3a..b3e652b2a395841091e27912cf7727eafbdef5f3 100644
 --- a/net/minecraft/world/TickRateManager.java

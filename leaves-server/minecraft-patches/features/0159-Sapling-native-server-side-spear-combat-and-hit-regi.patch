@@ -6,26 +6,6 @@ Subject: [PATCH] Sapling: native server-side spear combat and hit-registration
 
 Fix ProjectileUtil inflated hitbox margin origin black hole, delay KineticWeapon contact cooldown locking until stabAttack lands, suppress pursuit 0-damage knockback shoves (MC-303451), merge split stabAttack knockback calls to preserve Knockback enchantment on players and avoid double attacker slowdown, add broadphase-first swept view and bounded ping+interpolation rewind (MC-312216), and support optional MC-306239 charge damage modifiers and close-range blindspot removal under modify.spear.* (all off by default).
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index ec7eb8578d88bc647553034a319806592e8dd1f4..cdd20be8753348f9e924f152fa681faee15d8eb0 100644
-GIT binary patch
-delta 51
-zcmZoMXffDez{pfkF*$}&VzL(_7s~^meCx>(jA{@@6Qc&>hs_%q!`LP^ux)1N_{$Ff
-DrtlEI
-
-delta 51
-zcmZoMXffDez{sTIH#vq;VzL(_7t6*9LAl8hjA{@@6Qc&>g3TKl!`LP^ux)1N_{$Ff
-DcKi<o
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index e43539ce6ad7c37a3378fc55c29a5d9fb7e5b2c0..5c52fd7f77ae35eb44a3d7a779cf88628524db74 100644
-GIT binary patch
-delta 47
-zcmZoMXffEJ!N_EAXtEZg6w9ojeCx>`jB*f07NY{=hs_fi%h)D1ux)1N_{$FfTUHM7
-
-delta 47
-zcmZoMXffEJ!N?@JZn74m6wACiLAl8ujB*f07NY{=h0PNg%h)D1ux)1N_{$FfM9vNn
-
 diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
 index 7336b908552510942c67d7154cdfd2fdd3a7fe4f..3b50de03f1c74db3d4b95f2f58b9c9f3feffac11 100644
 --- a/net/minecraft/server/level/ServerEntity.java
@@ -104,15 +84,6 @@ index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120
      }
  
      @Override
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index ecbc2699fa3e80c73257fdf776207b053d11a556..beedec8ea2fbf0a8f2138233405d6353e6f726f0 100644
-GIT binary patch
-delta 33
-lcmZoMXffEJ!N_!N*JLe5DHadWbnD3;jB;Sc<}AipVgRa933>nk
-
-delta 33
-lcmZoMXffEJ!N_zmWwI8d6bpmxE!D{$jB;Sc<}AipVgRO_37G%@
-
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
 index 00f6b90db9c11c126b09f25c274200831170324d..4dfd773a9e0806d9619bc77fa52c7110e195ed0f 100644
 --- a/net/minecraft/world/entity/Entity.java

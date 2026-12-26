@@ -5,27 +5,6 @@ Subject: [PATCH] Sapling: port Carpet /profile profiler
 
 Port CarpetProfiler and /profile command hooks from fabric-carpet (https://github.com/gnembon/fabric-carpet, licensed under MIT), adapted to Paper's tick loop, incremental autosave, Moonrise chunk ticking, and Leaves tick-guard-lambda with zero-allocation primitive hot-path accumulators.
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index 5b2d901c18ccac9cc453ea62294f8ae29b346e52..ec7eb8578d88bc647553034a319806592e8dd1f4 100644
-GIT binary patch
-delta 54
-zcmZoMXffEJ&&a$;$8T~Bqr_w{MlRNk6@qf?lOq{bp{!;`b;bpoH!_B?O>AJ>%+B$b
-F9{{G354QjS
-
-delta 54
-zcmZoMXffEJ&&a%RP1fWXMv2K@j9jcWS;vyuCPy-=LRrm>>WmJXH!_B?O>AJ>%+B$b
-F9{}NE5nccQ
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index 4ac2a3cb2e8cf3634786cf5e03ca52deae50ab5f..e43539ce6ad7c37a3378fc55c29a5d9fb7e5b2c0 100644
-GIT binary patch
-delta 50
-zcmZoMXffEJ&dB^qa@}MtMk&^Lb%Jv2lRX(_p{#61dBzKyCo-0?O>AJ>%+B$b9{_v5
-B4+;PP
-
-delta 48
-zcmZoMXffEJ&dB_7=7q^xj8d$|S6?NwP4;Azg|f04<tHYt+Pr}AGV5k`j=%f>u%Hp#
-
 diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
 index 17e2385eef055a06baead2890897291055a67087..1f4df56d1394f4d693d0e1c42fc7d827f99abe9a 100644
 --- a/net/minecraft/commands/Commands.java
@@ -434,17 +413,6 @@ index e169ed44630a6648273fdc8341ad146bf4338f7d..d1192fd3faf3d12a36f9cfa448b49aca
      }
  
      public void tickThunder(final LevelChunk chunk) {
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index b5bc1a59e3a67a456c182e34ff990830864fbbbf..ecbc2699fa3e80c73257fdf776207b053d11a556 100644
-GIT binary patch
-delta 49
-zcmZoMXffEJ!N_zmWwI8d6f1-6Emii(o{X|kRyLzN<ATi-8OzuvHn44G=lIJH09-E)
-AKmY&$
-
-delta 49
-zcmZoMXffEJ!N_!V<76#HDOQ8H+U0DMJsD-8tZYVk#)i!k8OzuvHn44G=lIJH0DsF5
-ATL1t6
-
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
 index 9f919323610d541bf70feaed9377dc6643c97564..2b21e5247b990887e062cb7dc8146c25c070fa04 100644
 --- a/net/minecraft/world/level/Level.java

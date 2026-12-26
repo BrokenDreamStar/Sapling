@@ -817,12 +817,6 @@ public final class LeavesConfig {
         @GlobalConfig("reduce-entity-allocations")
         public boolean reduceEntityAllocations = true;
 
-        @GlobalConfig("reduce-chuck-load-and-lookup")
-        public boolean reduceChuckLoadAndLookup = true;
-
-        @GlobalConfig("cache-ignite-odds")
-        public boolean cacheIgniteOdds = true;
-
         @GlobalConfig("faster-chunk-serialization")
         public boolean fasterChunkSerialization = true;
 
@@ -832,20 +826,11 @@ public final class LeavesConfig {
         @GlobalConfig("store-mob-counts-in-array")
         public boolean storeMobCountsInArray = true;
 
-        @GlobalConfig("optimize-noise-generation")
-        public boolean optimizeNoiseGeneration = false;
-
         @GlobalConfig("optimize-sun-burn-tick")
         public boolean optimizeSunBurnTick = true;
 
         @GlobalConfig("optimized-CubePointRange")
         public boolean optimizedCubePointRange = true;
-
-        @GlobalConfig("check-frozen-ticks-before-landing-block")
-        public boolean checkFrozenTicksBeforeLandingBlock = true;
-
-        @GlobalConfig("skip-entity-move-if-movement-is-zero")
-        public boolean skipEntityMoveIfMovementIsZero = true;
 
         @GlobalConfig("skip-cloning-advancement-criteria")
         public boolean skipCloningAdvancementCriteria = false;

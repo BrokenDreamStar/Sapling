@@ -5,7 +5,7 @@ Subject: [PATCH] Vanilla creative pickup behavior
 
 
 diff --git a/net/minecraft/world/entity/player/Inventory.java b/net/minecraft/world/entity/player/Inventory.java
-index 282ccfc3b6a422bdccaf65446186db625983e763..d7ebc1382b865ddcb98f996cf1e36cbaf2ac8334 100644
+index 282ccfc3b6a422bdccaf65446186db625983e763..fb4a5bfb219de1221a1147dcb1484edcab53056b 100644
 --- a/net/minecraft/world/entity/player/Inventory.java
 +++ b/net/minecraft/world/entity/player/Inventory.java
 @@ -179,6 +179,13 @@ public class Inventory implements Container, Nameable {
@@ -14,7 +14,7 @@ index 282ccfc3b6a422bdccaf65446186db625983e763..d7ebc1382b865ddcb98f996cf1e36cba
          int remains = itemStack.getCount();
 +
 +        // Leaves start - vanilla creative pickup behavior
-+        if (player.hasInfiniteMaterials()) {
++        if (this.player != null && this.player.hasInfiniteMaterials()) {
 +            return remains;
 +        }
 +        // Leaves end - vanilla creative pickup behavior

@@ -4,15 +4,6 @@ Date: Wed, 23 Dec 2026 21:41:49 +0800
 Subject: [PATCH] Sapling: configurable fake player count and advancements
 
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index 93f2cae0f72266e5e3872a7297be8f1854bcbfe7..a140326c0d625c8fd24ce2f577846f7f030345ff 100644
-GIT binary patch
-delta 22
-ecmZoMXffEZijgs3^G3!nwuudFo7p-3@&f=|PY1gI
-
-delta 22
-ecmZoMXffEZijmP_^G3!nwuudFo7p-3@&f={ZwIRY
-
 diff --git a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
 index b938e10fe5b5f3aae1d18ee769827535ed543a9c..6119361bbc1510fbd478e0f2ee6306cdae59998d 100644
 --- a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
@@ -94,7 +85,7 @@ index b2240fd3f5ace03168fd679932675a72c09e81d7..8642c4e7d76b715631d02d844648331a
              org.bukkit.entity.Player sender = (org.bukkit.entity.Player) source.getBukkitSender();
              playersTemp = playersTemp.stream().filter((ep) -> sender.canSee(ep.getBukkitEntity())).collect(java.util.stream.Collectors.toList());
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 3a2289253cdf767b3ef850e31e476d20c8130176..41e2021eb6aef8e11681a5fbe44ee9fd7fd372cd 100644
+index 0c3bbe8afbbdfcf66fb3731cfbd9845bdd91bd18..36b328bb9d02d4b1e2d42b7c661b945c4856db44 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -1065,7 +1065,7 @@ public abstract class PlayerList {

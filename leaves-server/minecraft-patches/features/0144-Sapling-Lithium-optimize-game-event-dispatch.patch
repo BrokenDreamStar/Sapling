@@ -10,24 +10,6 @@ By: 2No2Name <2No2Name@web.de>
 As part of: Lithium (https://github.com/CaffeineMC/lithium)
 Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index 37c92760ca21fa6d190962252ec3ffc9fc2dfd05..14404beae311d50941855c74b0972d89382f0869 100644
-GIT binary patch
-delta 33
-pcmZoMXffDez{sQ@I5~z<VzL)w0^^3w8yUmcCN{8bX6N|J4*;x23TXfU
-
-delta 33
-pcmZoMXffDez{tenJvoL^VzL)w0^@?s8yUmcCN{8bX6N|J4*;g43Mc>o
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index fb58002056de5aa891f0a9df55bcf25632540ea8..affd3a1711cca1b33646afa425504c71f3514d78 100644
-GIT binary patch
-delta 29
-lcmZoMXffEJ!N_FYF<FZ-fl*-dM8-0<i4AO<**X650|0|e2;2Yw
-
-delta 27
-jcmZoMXffEJ!N?>UI$4V`Ve>@BGPa2g?3>v+{_+C=bFm0>
-
 diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
 index 1c9cf98a70f52489d917745a910b13ea807dc363..df2a6b3f566b03c3ee6353289250fd8ed89c1fde 100644
 --- a/net/minecraft/server/level/ServerChunkCache.java
@@ -55,17 +37,6 @@ index ff283458cf675d55135b2e45180904f4d9264b6c..b952f1e5c44d5756ac09ac5f6c1fac6e
      private volatile boolean isUpdatingNavigations;
      protected final Raids raids;
      private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index fd6cc0039c7527c2712d63daedad8a75c18113aa..379983d7cffc1a8838219adfc1a07da9774c21a8 100644
-GIT binary patch
-delta 49
-zcmZoMXffEJ!N}D3WU>~c6f4gbdw;gco{X|kRyLzNW5DK#jAd*S8`w6pbNuB80Aphg
-ALI3~&
-
-delta 49
-zcmZoMXffEJ!N?T6Z?YDn6suN}GB4|7PexfNE1OZCQDO5$#xk~v4Q!j)IsWnk05s1G
-Am;e9(
-
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
 index 5afaf5715493999f7d3fd225c8b21ffc6153396e..b8de113ce27b1a50d37de5e32fc06db1ce9706ba 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java

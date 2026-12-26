@@ -6,15 +6,6 @@ Subject: [PATCH] Sapling: Lithium optimize Brain AI core loop
 Port collections.brain, ai.task.memory_changes, ai.task.launch, and ai.task.replace_streams from Lithium (CaffeineMC/lithium, by JellySquid, IMS, and 2No2Name, licensed under LGPL-3.0).
 Replaces Brain and Behavior hot maps with fastutil reference maps, caches entryCondition checks via memoryModCount, maintains MaskedList views for active/running behaviors, and eliminates per-tick Stream allocations.
 
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index 60760be40e941e0a3afa23aafa44c60ef70f28a0..b5bc1a59e3a67a456c182e34ff990830864fbbbf 100644
-GIT binary patch
-delta 40
-rcmZoMXffE}!pLF}SG#<&2csN>k;SOM*sysbV;S4T2DZ)Y9Dn%%2|f)8
-
-delta 40
-scmZoMXffE}!pQPd{lvV<9*lAjMi!$2<ATi-8OzuvHn44G=lIJH05}2;(EtDd
-
 diff --git a/net/minecraft/world/entity/ai/Brain.java b/net/minecraft/world/entity/ai/Brain.java
 index 79b92f81f97c99e30109cf67299b255b028f1e21..3a3d1249e5add54d5ee9ae74a1877ea1a0d940ad 100644
 --- a/net/minecraft/world/entity/ai/Brain.java

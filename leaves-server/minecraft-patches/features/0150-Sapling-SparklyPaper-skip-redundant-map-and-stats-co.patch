@@ -84,15 +84,6 @@ index b4bd2e3bbbcafcfdd4a7f3633910a4192f7b07ff..40e4288ba66d90d7f6cb7e74b6aa1ea6
          player.connection.send(new ClientboundAwardStatsPacket(statsToSend));
      }
  }
-diff --git a/net/minecraft/world/.DS_Store b/net/minecraft/world/.DS_Store
-index 379983d7cffc1a8838219adfc1a07da9774c21a8..42431601e5abcb56383210f43cc8f1e8349fa8a4 100644
-GIT binary patch
-delta 27
-jcmZoMXffEJ!N{~UZL$_)!o<W?n-?%%X5Gxr@s}R}h+zr?
-
-delta 29
-lcmZoMXffEJ!N}D3WU>}x0%O4DiHv1z6C2nzvvd6A2LO}03BCXT
-
 diff --git a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 index c826bac8fe147492dd7536d84bfb6694921a5281..8f4ab6b34fbe5294339e4daede880d39e9f101b1 100644
 --- a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java

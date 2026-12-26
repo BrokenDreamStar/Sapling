@@ -10,28 +10,6 @@ By: 2No2Name <2No2Name@web.de>
 As part of: Lithium (https://github.com/CaffeineMC/lithium)
 Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
 
-diff --git a/net/.DS_Store b/net/.DS_Store
-index 4bb059b940422b6c91776579ee56547338923739..37c92760ca21fa6d190962252ec3ffc9fc2dfd05 100644
-GIT binary patch
-delta 54
-zcmZoMXffEJ&&a%x#d~rLqr_w{MlRNxtYgV+lOq{bp{!;`b;bpoH!_B?O>AJ>%+B$b
-F9{|I~5cdE8
-
-delta 54
-zcmZoMXffEJ&&a&s_~gkkj1rT*7`a&O-)Zr(PL5<$g|eC%)fodeZ)6N(o7lj%nVsV=
-FKLE;G5Lo~K
-
-diff --git a/net/minecraft/.DS_Store b/net/minecraft/.DS_Store
-index 32b3b70d05592242af5861755825c8e43ba8d37b..fb58002056de5aa891f0a9df55bcf25632540ea8 100644
-GIT binary patch
-delta 50
-zcmZoMXffEJ&dB^yG<32SqZF(0)mO=ElRX(_p{#61ImY146B*0cCN{8dX6N|J4*;Bt
-B5J3O{
-
-delta 51
-zcmZoMXffEJ&dB`Y{oTo0j8d!<E06QCPWEJ!g|f04<(PslY@Wzi#x}8mZ8JN^Uw#18
-C5fOm^
-
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
 index 160e4a1bd6884a5808644570cbb86ed3dc2c5510..ff283458cf675d55135b2e45180904f4d9264b6c 100644
 --- a/net/minecraft/server/level/ServerLevel.java
