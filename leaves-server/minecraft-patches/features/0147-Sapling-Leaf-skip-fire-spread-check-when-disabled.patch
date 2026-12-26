@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:23:58 +0800
+Subject: [PATCH] Sapling: Leaf skip fire spread check when disabled
+
+Based on fire spread nearby-player short-circuit from:
+As part of: Leaf (https://github.com/Winds-Studio/Leaf)
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index ce383873d080d46507f76579437b1df09b5f788f..e169ed44630a6648273fdc8341ad146bf4338f7d 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -3011,6 +3011,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 
+     public boolean canSpreadFireAround(final BlockPos pos) {
+         int spreadRadius = this.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
++        // Sapling start - Leaf: skip nearby player check when fire spreading is disabled
++        if (spreadRadius <= 0 && org.leavesmc.leaves.LeavesConfig.performance.skipFireSpreadCheckWhenDisabled) {
++            return spreadRadius == -1;
++        }
++        // Sapling end - Leaf: skip nearby player check when fire spreading is disabled
+         return spreadRadius == -1 || this.chunkSource.chunkMap.anyPlayerCloseEnoughTo(pos, spreadRadius);
+     }
+ 

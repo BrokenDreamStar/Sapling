@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:23:58 +0800
+Subject: [PATCH] Sapling: SparklyPaper skip unchanged deltaMovement check
+
+Based on ServerEntity#sendChanges distanceToSqr skip from:
+As part of: SparklyPaper (https://github.com/SparklyPower/SparklyPaper)
+By: MrPowerGamerBR <git@mrpowergamerbr.com>
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index 721acca367f66f1af3fb47cd7fc215d34fef25c0..71f2445b9ede3dc0776dc5af17353dd0b16bef04 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -194,23 +194,25 @@ public class ServerEntity {
+ 
+                 if (this.entity.needsSync || this.trackDelta || this.entity instanceof LivingEntity livingEntity && livingEntity.isFallFlying()) {
+                     Vec3 movement = this.entity.getDeltaMovement();
+-                    double diff = movement.distanceToSqr(this.lastSentMovement);
+-                    if (diff > 1.0E-7 || diff > 0.0 && movement.lengthSqr() == 0.0) {
+-                        this.lastSentMovement = movement;
+-                        if (this.entity instanceof AbstractHurtingProjectile projectile) {
+-                            this.synchronizer
+-                                .sendToTrackingPlayers(
+-                                    new ClientboundBundlePacket(
+-                                        List.of(
+-                                            new ClientboundSetEntityMotionPacket(this.entity.getId(), this.lastSentMovement),
+-                                            new ClientboundProjectilePowerPacket(projectile.getId(), projectile.accelerationPower)
++                    if (!org.leavesmc.leaves.LeavesConfig.performance.skipUnchangedMovementCheck || movement != this.lastSentMovement) { // Sapling - SparklyPaper: skip distanceToSqr when deltaMovement instance is unchanged
++                        double diff = movement.distanceToSqr(this.lastSentMovement);
++                        if (diff > 1.0E-7 || diff > 0.0 && movement.lengthSqr() == 0.0) {
++                            this.lastSentMovement = movement;
++                            if (this.entity instanceof AbstractHurtingProjectile projectile) {
++                                this.synchronizer
++                                    .sendToTrackingPlayers(
++                                        new ClientboundBundlePacket(
++                                            List.of(
++                                                new ClientboundSetEntityMotionPacket(this.entity.getId(), this.lastSentMovement),
++                                                new ClientboundProjectilePowerPacket(projectile.getId(), projectile.accelerationPower)
++                                            )
+                                         )
+-                                    )
+-                                );
+-                        } else {
+-                            this.synchronizer.sendToTrackingPlayers(new ClientboundSetEntityMotionPacket(this.entity.getId(), this.lastSentMovement));
++                                    );
++                            } else {
++                                this.synchronizer.sendToTrackingPlayers(new ClientboundSetEntityMotionPacket(this.entity.getId(), this.lastSentMovement));
++                            }
+                         }
+-                    }
++                    } // Sapling - SparklyPaper: skip distanceToSqr when deltaMovement instance is unchanged
+                 }
+ 
+                 if (packet != null) {
