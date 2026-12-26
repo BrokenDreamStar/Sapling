@@ -4,6 +4,10 @@ package org.leavesmc.leaves.bot;
 
 import org.leavesmc.leaves.bot.ActionPack.Action;
 import org.leavesmc.leaves.bot.ActionPack.ActionType;
+import org.leavesmc.leaves.bot.storage.BotCommand;
+import org.leavesmc.leaves.bot.storage.BotSpawnHelper;
+import org.leavesmc.leaves.bot.storage.FakePlayerResidentManager;
+import org.leavesmc.leaves.bot.storage.SavedBotEntry;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.Command;
@@ -16,7 +20,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.GameModeArgument;
 import net.minecraft.commands.arguments.coordinates.RotationArgument;
@@ -49,31 +52,55 @@ public class PlayerCommand
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext)
     {
         LiteralArgumentBuilder<CommandSourceStack> command = literal("player")
-                .requires((player) -> CommandHelper.canUseCommand(player, BotSettings.commandPlayer()))
+                .requires(PlayerPermissions::canUseRoot)
                 .then(argument("player", StringArgumentType.word())
                         .suggests((c, b) -> suggest(getPlayerSuggestions(c.getSource()), b))
-                        .then(literal("stop").executes(manipulation(ActionPack::stopAll)))
-                        .then(makeActionCommand("use", ActionType.USE))
-                        .then(makeActionCommand("jump", ActionType.JUMP))
-                        .then(makeActionCommand("attack", ActionType.ATTACK))
-                        .then(makeActionCommand("drop", ActionType.DROP_ITEM))
-                        .then(makeDropCommand("drop", false))
-                        .then(makeActionCommand("dropStack", ActionType.DROP_STACK))
-                        .then(makeDropCommand("dropStack", true))
-                        .then(makeActionCommand("swapHands", ActionType.SWAP_HANDS))
+                        .then(literal("stop")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_STOP))
+                                .executes(manipulation(ActionPack::stopAll)))
+                        .then(makeActionCommand("use", ActionType.USE, PlayerPermissions.ACTION_USE))
+                        .then(makeActionCommand("jump", ActionType.JUMP, PlayerPermissions.ACTION_JUMP))
+                        .then(makeActionCommand("attack", ActionType.ATTACK, PlayerPermissions.ACTION_ATTACK))
+                        .then(makeActionCommand("drop", ActionType.DROP_ITEM, PlayerPermissions.ACTION_DROP))
+                        .then(makeDropCommand("drop", false, PlayerPermissions.ACTION_DROP))
+                        .then(makeActionCommand("dropStack", ActionType.DROP_STACK, PlayerPermissions.ACTION_DROP_STACK))
+                        .then(makeDropCommand("dropStack", true, PlayerPermissions.ACTION_DROP_STACK))
+                        .then(makeActionCommand("swapHands", ActionType.SWAP_HANDS, PlayerPermissions.ACTION_SWAP_HANDS))
+                        .then(literal("fish")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_FISH))
+                                .executes(manipulation(ap -> ap.start(ActionType.FISH, Action.continuous())))
+                                .then(literal("continuous").executes(manipulation(ap -> ap.start(ActionType.FISH, Action.continuous())))))
                         .then(literal("hotbar")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_HOTBAR))
                                 .then(argument("slot", IntegerArgumentType.integer(1, 9))
                                         .executes(c -> manipulate(c, ap -> ap.setSlot(IntegerArgumentType.getInteger(c, "slot"))))))
-                        .then(literal("kill").executes(PlayerCommand::kill))
-                        .then(literal("shadow"). executes(PlayerCommand::shadow))
-                        .then(literal("mount").executes(manipulation(ap -> ap.mount(true)))
+                        .then(literal("kill")
+                                .requires(PlayerPermissions::canKill)
+                                .executes(PlayerCommand::kill))
+                        .then(literal("shadow")
+                                .requires(PlayerPermissions::canShadow)
+                                .executes(PlayerCommand::shadow))
+                        .then(literal("mount")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_MOUNT))
+                                .executes(manipulation(ap -> ap.mount(true)))
                                 .then(literal("anything").executes(manipulation(ap -> ap.mount(false)))))
-                        .then(literal("dismount").executes(manipulation(ActionPack::dismount)))
-                        .then(literal("sneak").executes(manipulation(ap -> ap.setSneaking(true))))
-                        .then(literal("unsneak").executes(manipulation(ap -> ap.setSneaking(false))))
-                        .then(literal("sprint").executes(manipulation(ap -> ap.setSprinting(true))))
-                        .then(literal("unsprint").executes(manipulation(ap -> ap.setSprinting(false))))
+                        .then(literal("dismount")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_DISMOUNT))
+                                .executes(manipulation(ActionPack::dismount)))
+                        .then(literal("sneak")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_SNEAK))
+                                .executes(manipulation(ap -> ap.setSneaking(true))))
+                        .then(literal("unsneak")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_SNEAK))
+                                .executes(manipulation(ap -> ap.setSneaking(false))))
+                        .then(literal("sprint")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_SPRINT))
+                                .executes(manipulation(ap -> ap.setSprinting(true))))
+                        .then(literal("unsprint")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_SPRINT))
+                                .executes(manipulation(ap -> ap.setSprinting(false))))
                         .then(literal("look")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_LOOK))
                                 .then(literal("north").executes(manipulation(ap -> ap.look(Direction.NORTH))))
                                 .then(literal("south").executes(manipulation(ap -> ap.look(Direction.SOUTH))))
                                 .then(literal("east").executes(manipulation(ap -> ap.look(Direction.EAST))))
@@ -85,24 +112,29 @@ public class PlayerCommand
                                 .then(argument("direction", RotationArgument.rotation())
                                         .executes(c -> manipulate(c, ap -> ap.look(RotationArgument.getRotation(c, "direction").getRotation(c.getSource())))))
                         ).then(literal("turn")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_TURN))
                                 .then(literal("left").executes(manipulation(ap -> ap.turn(-90, 0))))
                                 .then(literal("right").executes(manipulation(ap -> ap.turn(90, 0))))
                                 .then(literal("back").executes(manipulation(ap -> ap.turn(180, 0))))
                                 .then(argument("rotation", RotationArgument.rotation())
                                         .executes(c -> manipulate(c, ap -> ap.turn(RotationArgument.getRotation(c, "rotation").getRotation(c.getSource())))))
-                        ).then(literal("move").executes(manipulation(ActionPack::stopMovement))
+                        ).then(literal("move")
+                                .requires(s -> PlayerPermissions.canAction(s, PlayerPermissions.ACTION_MOVE))
+                                .executes(manipulation(ActionPack::stopMovement))
                                 .then(literal("forward").executes(manipulation(ap -> ap.setForward(1))))
                                 .then(literal("backward").executes(manipulation(ap -> ap.setForward(-1))))
                                 .then(literal("left").executes(manipulation(ap -> ap.setStrafing(1))))
                                 .then(literal("right").executes(manipulation(ap -> ap.setStrafing(-1))))
-                        ).then(literal("spawn").executes(PlayerCommand::spawn)
-                                .then(literal("in").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        ).then(literal("spawn")
+                                .requires(PlayerPermissions::canSpawn)
+                                .executes(PlayerCommand::spawn)
+                                .then(literal("in").requires(PlayerPermissions::canSpawnWithGamemode)
                                         .then(argument("gamemode", GameModeArgument.gameMode())
                                         .executes(PlayerCommand::spawn)))
                                 .then(literal("at").then(argument("position", Vec3Argument.vec3()).executes(PlayerCommand::spawn)
                                         .then(literal("facing").then(argument("direction", RotationArgument.rotation()).executes(PlayerCommand::spawn)
                                                 .then(literal("in").then(argument("dimension", DimensionArgument.dimension()).executes(PlayerCommand::spawn)
-                                                        .then(literal("in").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                                        .then(literal("in").requires(PlayerPermissions::canSpawnWithGamemode)
                                                                 .then(argument("gamemode", GameModeArgument.gameMode())
                                                                 .executes(PlayerCommand::spawn)
                                                         )))
@@ -113,24 +145,27 @@ public class PlayerCommand
         dispatcher.register(command);
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> makeActionCommand(String actionName, ActionType type)
+    private static LiteralArgumentBuilder<CommandSourceStack> makeActionCommand(String actionName, ActionType type, String permission)
     {
+        boolean requiresInventory = type == ActionType.DROP_ITEM || type == ActionType.DROP_STACK;
         return literal(actionName)
-                .executes(manipulation(ap -> ap.start(type, Action.once())))
-                .then(literal("once").executes(manipulation(ap -> ap.start(type, Action.once()))))
-                .then(literal("continuous").executes(manipulation(ap -> ap.start(type, Action.continuous()))))
+                .requires(s -> PlayerPermissions.canAction(s, permission))
+                .executes(manipulation(ap -> ap.start(type, Action.once()), requiresInventory))
+                .then(literal("once").executes(manipulation(ap -> ap.start(type, Action.once()), requiresInventory)))
+                .then(literal("continuous").executes(manipulation(ap -> ap.start(type, Action.continuous()), requiresInventory)))
                 .then(literal("interval").then(argument("ticks", IntegerArgumentType.integer(1))
-                        .executes(c -> manipulate(c, ap -> ap.start(type, Action.interval(IntegerArgumentType.getInteger(c, "ticks")))))));
+                        .executes(c -> manipulate(c, ap -> ap.start(type, Action.interval(IntegerArgumentType.getInteger(c, "ticks"))), requiresInventory))));
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> makeDropCommand(String actionName, boolean dropAll)
+    private static LiteralArgumentBuilder<CommandSourceStack> makeDropCommand(String actionName, boolean dropAll, String permission)
     {
         return literal(actionName)
-                .then(literal("all").executes(manipulation(ap -> ap.drop(-2, dropAll))))
-                .then(literal("mainhand").executes(manipulation(ap -> ap.drop(-1, dropAll))))
-                .then(literal("offhand").executes(manipulation(ap -> ap.drop(40, dropAll))))
+                .requires(s -> PlayerPermissions.canAction(s, permission))
+                .then(literal("all").executes(manipulation(ap -> ap.drop(-2, dropAll), true)))
+                .then(literal("mainhand").executes(manipulation(ap -> ap.drop(-1, dropAll), true)))
+                .then(literal("offhand").executes(manipulation(ap -> ap.drop(40, dropAll), true)))
                 .then(argument("slot", IntegerArgumentType.integer(0, 40)).
-                        executes(c -> manipulate(c, ap -> ap.drop(IntegerArgumentType.getInteger(c, "slot"), dropAll))));
+                        executes(c -> manipulate(c, ap -> ap.drop(IntegerArgumentType.getInteger(c, "slot"), dropAll), true)));
     }
 
     private static Collection<String> getPlayerSuggestions(CommandSourceStack source)
@@ -147,7 +182,7 @@ public class PlayerCommand
         return server.getPlayerList().getPlayerByName(playerName);
     }
 
-    private static boolean cantManipulate(CommandContext<CommandSourceStack> context)
+    private static boolean cantManipulate(CommandContext<CommandSourceStack> context, boolean requiresInventory)
     {
         Player player = getPlayer(context);
         CommandSourceStack source = context.getSource();
@@ -157,33 +192,66 @@ public class PlayerCommand
             return true;
         }
         Player sender = source.getPlayer();
-        if (sender == null)
+        if (player instanceof FakePlayer fakePlayer)
         {
+            if (requiresInventory)
+            {
+                if (!FakePlayerAccess.canDropItems(source, fakePlayer))
+                {
+                    Messenger.m(source, "r You don't have permission to drop items from other players' fake players");
+                    return true;
+                }
+            }
+            else if (!FakePlayerAccess.canControl(source, fakePlayer))
+            {
+                Messenger.m(source, "r You don't have permission to control other players' fake players");
+                return true;
+            }
             return false;
         }
 
-        if (!source.getServer().getPlayerList().isOp(sender.nameAndId()))
+        if (sender != player && !PlayerPermissions.canActionReal(source))
         {
-            if (sender != player && !(player instanceof FakePlayer))
-            {
-                Messenger.m(source, "r Non OP players can't control other real players");
-                return true;
-            }
+            Messenger.m(source, "r Non OP players can't control other real players");
+            return true;
         }
         return false;
     }
 
     private static boolean cantReMove(CommandContext<CommandSourceStack> context)
     {
-        if (cantManipulate(context)) return true;
         Player player = getPlayer(context);
-        if (player instanceof FakePlayer) return false;
-        Messenger.m(context.getSource(), "r Only fake players can be moved or killed");
-        return true;
+        CommandSourceStack source = context.getSource();
+        if (player == null)
+        {
+            Messenger.m(source, "r Can only manipulate existing players");
+            return true;
+        }
+        Player sender = source.getPlayer();
+        if (!(player instanceof FakePlayer fakePlayer))
+        {
+            if (sender != player && !PlayerPermissions.canActionReal(source))
+            {
+                Messenger.m(source, "r Non OP players can't control other real players");
+                return true;
+            }
+            Messenger.m(source, "r Only fake players can be moved or killed");
+            return true;
+        }
+        if (!FakePlayerAccess.canKill(source, fakePlayer))
+        {
+            Messenger.m(source, "r You don't have permission to kill other players' fake players");
+            return true;
+        }
+        return false;
     }
 
     private static boolean cantSpawn(CommandContext<CommandSourceStack> context)
     {
+        if (!BotSettings.isEnabled() || !PlayerPermissions.canSpawn(context.getSource()))
+        {
+            return true;
+        }
         String rawName = StringArgumentType.getString(context, "player");
         String playerName = BotSettings.getFullName(rawName);
         MinecraftServer server = context.getSource().getServer();
@@ -196,13 +264,21 @@ public class PlayerCommand
             return true;
         }
 
+        // Sapling - prevent non-authorized players from spawning over a saved bot owned by someone else
+        SavedBotEntry savedBot = BotCommand.getSavedBot(server, playerName);
+        if (savedBot != null && !FakePlayerAccess.canControl(context.getSource(), server, savedBot))
+        {
+            Messenger.m(context.getSource(), "r You don't have permission to spawn saved fake player ", "rb " + playerName);
+            return true;
+        }
+
         // Sapling - restored Leaves bot count limits (server-wide + LuckPerms per-player)
         if (!BotLimits.canCreate(context.getSource(), false))
         {
             return true;
         }
 
-        if (FakePlayer.isSpawningPlayer(playerName))
+        if (FakePlayer.isSpawningPlayer(playerName) || BotSpawnHelper.isSpawning(playerName))
         {
             Messenger.m(context.getSource(), "r Player ", "rb " + playerName, "r  is currently logging on");
             return true;
@@ -242,10 +318,32 @@ public class PlayerCommand
             Messenger.m(context.getSource(), "r Player ", "rb " + playerName, "r  is banned on this server");
             return true;
         }
-        if (manager.isUsingWhitelist() && manager.isWhiteListed(profile) && !Commands.LEVEL_GAMEMASTERS.check(context.getSource().permissions()))
+        if (manager.isUsingWhitelist() && manager.isWhiteListed(profile) && !PlayerPermissions.canSpawnWhitelisted(context.getSource()))
         {
             Messenger.m(context.getSource(), "r Whitelisted players can only be spawned by operators");
             return true;
+        }
+        if (savedBot == null)
+        {
+            FakePlayerDataPersistence.PersistedState persisted = FakePlayerDataPersistence.inspect(server, profile);
+            if (persisted.kind() == FakePlayerDataPersistence.Kind.REAL_PLAYER)
+            {
+                ServerPlayer sender = context.getSource().getPlayer();
+                if (sender != null
+                    && !sender.getUUID().equals(profile.id())
+                    && BotSettings.restrictToCreator()
+                    && !PlayerPermissions.canActionReal(context.getSource()))
+                {
+                    Messenger.m(context.getSource(), "r Non OP players can't spawn offline real players");
+                    return true;
+                }
+            }
+            else if (persisted.kind() == FakePlayerDataPersistence.Kind.FAKE_LOCKED
+                && !FakePlayerAccess.canControlOffline(context.getSource(), server, profile.name(), profile.id(), persisted))
+            {
+                Messenger.m(context.getSource(), "r You don't have permission to spawn fake player ", "rb " + playerName);
+                return true;
+            }
         }
         return false;
     }
@@ -254,6 +352,10 @@ public class PlayerCommand
     {
         if (cantReMove(context)) return 0;
         ServerPlayer player = getPlayer(context);
+        if (player instanceof FakePlayer fakePlayer)
+        {
+            FakePlayerResidentManager.onFakePlayerRemovedExplicitly(fakePlayer);
+        }
         player.kill(player.level());
         return 1;
     }
@@ -344,34 +446,58 @@ public class PlayerCommand
 
     private static int manipulate(CommandContext<CommandSourceStack> context, Consumer<ActionPack> action)
     {
-        if (cantManipulate(context)) return 0;
+        return manipulate(context, action, false);
+    }
+
+    private static int manipulate(CommandContext<CommandSourceStack> context, Consumer<ActionPack> action, boolean requiresInventory)
+    {
+        if (cantManipulate(context, requiresInventory)) return 0;
         ServerPlayer player = getPlayer(context);
+        if (player instanceof FakePlayer fakePlayer && context.getSource().getPlayer() != null)
+        {
+            fakePlayer.setController(context.getSource().getPlayer());
+        }
         action.accept(player.actionPack);
         return 1;
     }
 
     private static Command<CommandSourceStack> manipulation(Consumer<ActionPack> action)
     {
-        return c -> manipulate(c, action);
+        return manipulation(action, false);
+    }
+
+    private static Command<CommandSourceStack> manipulation(Consumer<ActionPack> action, boolean requiresInventory)
+    {
+        return c -> manipulate(c, action, requiresInventory);
     }
 
     private static int shadow(CommandContext<CommandSourceStack> context)
     {
-        if (cantManipulate(context)) return 0;
-
+        CommandSourceStack source = context.getSource();
         ServerPlayer player = getPlayer(context);
+        if (player == null)
+        {
+            Messenger.m(source, "r Can only manipulate existing players");
+            return 0;
+        }
         if (player instanceof FakePlayer)
         {
-            Messenger.m(context.getSource(), "r Cannot shadow fake players");
+            Messenger.m(source, "r Cannot shadow fake players");
+            return 0;
+        }
+        Player sender = source.getPlayer();
+        if (sender != player && !PlayerPermissions.canShadowReal(source))
+        {
+            Messenger.m(source, "r Non OP players can't control other real players");
             return 0;
         }
         if (player.level().getServer().isSingleplayerOwner(player.nameAndId())) {
-            Messenger.m(context.getSource(), "r Cannot shadow single-player server owner");
+            Messenger.m(source, "r Cannot shadow single-player server owner");
             return 0;
         }
 
         // Sapling - the server-wide bot limit also covers shadow fake players
-        if (!BotLimits.canCreate(context.getSource(), true)) return 0;
+        if (!BotLimits.canCreate(source, true)) return 0;
 
         FakePlayer.createShadow(player.level().getServer(), player);
         return 1;

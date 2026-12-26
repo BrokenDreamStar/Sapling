@@ -21,6 +21,12 @@ public class FakePacketListener extends ServerGamePacketListenerImpl
     }
 
     @Override
+    public void disconnect(net.minecraft.network.DisconnectionDetails disconnectionDetails)
+    {
+        this.disconnect(disconnectionDetails.reason());
+    }
+
+    @Override
     public void disconnect(Component message)
     {
         if (message.getContents() instanceof TranslatableContents text && (text.getKey().equals("multiplayer.disconnect.idling") || text.getKey().equals("multiplayer.disconnect.duplicate_login")))
@@ -54,12 +60,15 @@ public class FakePacketListener extends ServerGamePacketListenerImpl
     }
 
     @Override
-    public void teleport(PositionMoveRotation positionMoveRotation, Set<Relative> set)
+    public void internalTeleport(PositionMoveRotation positionMoveRotation, Set<Relative> set)
     {
-        super.teleport(positionMoveRotation, set);
+        super.internalTeleport(positionMoveRotation, set);
         if (player.level().getPlayerByUUID(player.getUUID()) != null) {
             resetPosition();
             player.level().getChunkSource().move(player);
+            if (player instanceof FakePlayer fake) {
+                fake.syncDistantPosition();
+            }
         }
     }
 

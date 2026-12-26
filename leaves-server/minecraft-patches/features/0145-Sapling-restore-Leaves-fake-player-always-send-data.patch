@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 16:20:15 +0800
+Subject: [PATCH] Sapling: restore Leaves fake-player always-send-data
+
+
+diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
+index 500bca62c9501ea981de3c7ba2a7e8e6202ea1c0..5837e6922c9834f456600f3011151d003ef89eb9 100644
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -1395,6 +1395,16 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+             for (ServerPlayerConnection connection : this.seenBy) {
+                 this.serverEntity.removePairing(connection.getPlayer());
+             }
++            // Sapling start - restored Leaves always-send-data: also remove distant fake player entities
++            if (this.entity instanceof org.leavesmc.leaves.bot.FakePlayer && org.leavesmc.leaves.bot.BotSettings.alwaysSendData()) {
++                net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket removePacket = new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(this.entity.getId());
++                for (ServerPlayer viewer : ChunkMap.this.level.players()) {
++                    if (viewer != this.entity && !(viewer instanceof org.leavesmc.leaves.bot.FakePlayer) && !this.seenBy.contains(viewer.connection)) {
++                        viewer.connection.send(removePacket);
++                    }
++                }
++            }
++            // Sapling end - restored Leaves always-send-data
+         }
+ 
+         public void removePlayer(final ServerPlayer player) {
+@@ -1404,6 +1414,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+                 if (this.seenBy.isEmpty()) {
+                     ChunkMap.this.level.debugSynchronizers().dropEntity(this.entity);
+                 }
++                // Sapling start - restored Leaves always-send-data: re-send fake player entity when leaving tracking range
++                if (this.entity instanceof org.leavesmc.leaves.bot.FakePlayer fake && !player.isRemoved()) {
++                    fake.sendFakeDataIfNeed(player, false);
++                }
++                // Sapling end - restored Leaves always-send-data
+             }
+         }
+ 
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index da2a5b5d8e9eb0471ff3d6f46a2f2fa0a51533da..6c964b1c1ef333bfa8782dc50f9bb8dc2f5d97d3 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -1654,6 +1654,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         this.lastSentHealth = -1.0F;
+         this.lastSentFood = -1;
+         this.teleportSpectators(transition, oldLevel);
++        // Sapling start - restored Leaves always-send-data
++        if (this instanceof org.leavesmc.leaves.bot.FakePlayer fake) {
++            fake.renderData();
++        } else {
++            org.leavesmc.leaves.bot.FakePlayer.sendAllFakeDataTo(this, true);
++        }
++        // Sapling end - restored Leaves always-send-data
+         // CraftBukkit start
+         org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
+         this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 23dce9edf88ff88d79166ed185fa962daac6c046..622cb44d22d3a6083612dd40809d51b3ce3f2fb8 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -236,6 +236,7 @@ public abstract class PlayerList {
+         player.sentListPacket = true;
+         player.suppressTrackerForLogin = false;
+         ((ServerLevel)player.level()).getChunkSource().chunkMap.addEntity(player);
++        org.leavesmc.leaves.bot.FakePlayer.sendAllFakeDataTo(player, true); // Sapling - restored Leaves always-send-data
+ 
+         this.sendLevelInfo(player, worldserver1);
+ 
+@@ -409,6 +410,7 @@ public abstract class PlayerList {
+         player.sentListPacket = true;
+         player.suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
+         player.level().getChunkSource().addEntity(player); // Paper - Fire PlayerJoinEvent when Player is actually ready; track entity now
++        org.leavesmc.leaves.bot.FakePlayer.sendAllFakeDataTo(player, true); // Sapling - restored Leaves always-send-data
+         // CraftBukkit end
+ 
+         //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
+@@ -931,6 +933,13 @@ public abstract class PlayerList {
+             respawnReason
+         ).callEvent();
+         // Paper end
++        // Sapling start - restored Leaves always-send-data
++        if (player instanceof org.leavesmc.leaves.bot.FakePlayer fake) {
++            fake.renderData();
++        } else {
++            org.leavesmc.leaves.bot.FakePlayer.sendAllFakeDataTo(player, true);
++        }
++        // Sapling end - restored Leaves always-send-data
+ 
+         return player;
+     }

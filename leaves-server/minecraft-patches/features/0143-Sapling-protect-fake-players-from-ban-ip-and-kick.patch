@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 22:08:27 +0800
+Subject: [PATCH] Sapling: protect fake players from /ban-ip and /kick
+
+
+diff --git a/net/minecraft/server/commands/BanIpCommands.java b/net/minecraft/server/commands/BanIpCommands.java
+index dee5e12db878c13392083a46496de88d0b5924c3..d902866967b04d4cfbe2937f2d1ddc62872a9082 100644
+--- a/net/minecraft/server/commands/BanIpCommands.java
++++ b/net/minecraft/server/commands/BanIpCommands.java
+@@ -40,6 +40,12 @@ public class BanIpCommands {
+             return banIp(source, target, reason);
+         } else {
+             ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(target);
++            // Sapling start - prevent banning fake player virtual localhost IP
++            if (player instanceof org.leavesmc.leaves.bot.FakePlayer) {
++                source.sendFailure(Component.literal("Cannot ban IP of a fake player"));
++                return 0;
++            }
++            // Sapling end
+             if (player != null) {
+                 return banIp(source, player.getIpAddress(), reason);
+             } else {
+diff --git a/net/minecraft/server/commands/KickCommand.java b/net/minecraft/server/commands/KickCommand.java
+index bf361ef4cbf2a55b8bba5a75111257fb2d6d471f..9016a89a66726601fa2e4ac37a1e4b5406bcec64 100644
+--- a/net/minecraft/server/commands/KickCommand.java
++++ b/net/minecraft/server/commands/KickCommand.java
+@@ -39,9 +39,17 @@ public class KickCommand {
+             throw ERROR_SINGLEPLAYER.create();
+         }
+ 
++        boolean hasBot = false; // Sapling - prevent /kick on fake players
+         int count = 0;
+ 
+         for (ServerPlayer player : players) {
++            // Sapling start - prevent /kick on fake players and prompt /player <name> kill
++            if (player instanceof org.leavesmc.leaves.bot.FakePlayer) {
++                source.sendFailure(Component.literal("Cannot kick fake player " + player.getGameProfile().name() + ", please use /player " + player.getGameProfile().name() + " kill"));
++                hasBot = true;
++                continue;
++            }
++            // Sapling end
+             if (!source.getServer().isSingleplayerOwner(player.nameAndId())) {
+                 player.connection.disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.KICKED); // Paper - kick event cause
+                 source.sendSuccess(() -> Component.translatable("commands.kick.success", player.getDisplayName(), reason), true);
+@@ -50,6 +58,11 @@ public class KickCommand {
+         }
+ 
+         if (count == 0) {
++            // Sapling start - prevent /kick on fake players
++            if (hasBot) {
++                return count;
++            }
++            // Sapling end
+             throw ERROR_KICKING_OWNER.create();
+         } else {
+             return count;
+diff --git a/net/minecraft/server/jsonrpc/methods/IpBanlistService.java b/net/minecraft/server/jsonrpc/methods/IpBanlistService.java
+index 94472181457c43426154c554a113009094214ce6..4ccf540e8922f78cb8c98d57f0b7edc8a9949ef6 100644
+--- a/net/minecraft/server/jsonrpc/methods/IpBanlistService.java
++++ b/net/minecraft/server/jsonrpc/methods/IpBanlistService.java
+@@ -45,7 +45,7 @@ public class IpBanlistService {
+ 
+         if (ban.player().isPresent()) {
+             Optional<ServerPlayer> player = minecraftApi.playerListService().getPlayer(ban.player().get().id(), ban.player().get().name());
+-            if (player.isPresent()) {
++            if (player.isPresent() && !(player.get() instanceof org.leavesmc.leaves.bot.FakePlayer)) { // Sapling - prevent banning fake player virtual localhost IP
+                 return banIp(minecraftApi, ban.toIpBan(player.get()), clientInfo);
+             }
+         }
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index d343fb104756d4a23bca5b96b630aebe5dab1d89..ae669cd8b096a7220af344bd65444224b92c3f81 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -1268,7 +1268,7 @@ public abstract class PlayerList {
+         List<ServerPlayer> result = Lists.newArrayList();
+ 
+         for (ServerPlayer player : this.players) {
+-            if (player.getIpAddress().equals(ip)) {
++            if (!(player instanceof org.leavesmc.leaves.bot.FakePlayer) && player.getIpAddress().equals(ip)) { // Sapling - skip fake players with virtual 127.0.0.1 address
+                 result.add(player);
+             }
+         }

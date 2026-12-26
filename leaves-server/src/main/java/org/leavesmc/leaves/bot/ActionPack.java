@@ -73,6 +73,7 @@ public class ActionPack
 
     public ActionPack start(ActionType type, Action action)
     {
+        ControllerRegistry.notifyActionStart(player, type);
         Action previous = actions.remove(type);
         if (previous != null) type.stop(player, previous);
         if (action != null)
@@ -81,6 +82,36 @@ public class ActionPack
             type.start(player, action); // noop
         }
         return this;
+    }
+
+    public ServerPlayer getPlayer()
+    {
+        return player;
+    }
+
+    public Map<ActionType, Action> getActions()
+    {
+        return java.util.Collections.unmodifiableMap(actions);
+    }
+
+    public boolean isSneaking()
+    {
+        return sneaking;
+    }
+
+    public boolean isSprinting()
+    {
+        return sprinting;
+    }
+
+    public float getForward()
+    {
+        return forward;
+    }
+
+    public float getStrafing()
+    {
+        return strafing;
     }
 
     public ActionPack setSneaking(boolean doSneak)
@@ -165,6 +196,7 @@ public class ActionPack
     {
         for (ActionType type : actions.keySet()) type.stop(player, actions.get(type));
         actions.clear();
+        org.leavesmc.leaves.bot.item.FakePlayerAutoFish.onStopAll(player);
         return stopMovement();
     }
 
@@ -305,6 +337,10 @@ public class ActionPack
                 HitResult hit = getTarget(player);
                 for (InteractionHand hand : InteractionHand.values())
                 {
+                    if (player instanceof FakePlayer fakePlayer)
+                    {
+                        org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.checkHandBeforeAction(fakePlayer, hand);
+                    }
                     switch (hit.getType())
                     {
                         case BLOCK:
@@ -371,6 +407,9 @@ public class ActionPack
         ATTACK(true) {
             @Override
             boolean execute(ServerPlayer player, Action action) {
+                if (player instanceof FakePlayer fakePlayer) {
+                    org.leavesmc.leaves.bot.item.FakePlayerAutoReplaceTool.checkHandBeforeAction(fakePlayer, InteractionHand.MAIN_HAND);
+                }
                 HitResult hit = getTarget(player);
                 switch (hit.getType()) {
                     case ENTITY: {
@@ -517,6 +556,20 @@ public class ActionPack
                 player.setItemInHand(InteractionHand.MAIN_HAND, itemStack_1);
                 return false;
             }
+        },
+        FISH(true)
+        {
+            @Override
+            boolean execute(ServerPlayer player, Action action)
+            {
+                return org.leavesmc.leaves.bot.item.FakePlayerAutoFish.executeActiveFish(player);
+            }
+
+            @Override
+            void stop(ServerPlayer player, Action action)
+            {
+                org.leavesmc.leaves.bot.item.FakePlayerAutoFish.onFishActionStopped(player);
+            }
         };
 
         public final boolean preventSpectator;
@@ -572,6 +625,29 @@ public class ActionPack
         public static Action interval(int interval, int offset)
         {
             return new Action(-1, interval, offset, false);
+        }
+
+        public static Action restore(int limit, int interval, int offset, int count, int next, boolean continuous)
+        {
+            Action action = new Action(limit, interval, offset, continuous);
+            action.count = count;
+            action.next = next;
+            return action;
+        }
+
+        public boolean isContinuous()
+        {
+            return isContinuous;
+        }
+
+        public int getCount()
+        {
+            return count;
+        }
+
+        public int getNext()
+        {
+            return next;
         }
 
         Boolean tick(ActionPack actionPack, ActionType type)

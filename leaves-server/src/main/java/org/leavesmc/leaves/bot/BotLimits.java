@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.ServicesManager;
 import org.leavesmc.leaves.LeavesLogger;
+import org.leavesmc.leaves.bot.storage.BotSpawnHelper;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -36,14 +37,18 @@ public final class BotLimits {
                 count++;
             }
         }
+        count += FakePlayer.spawningCount() + BotSpawnHelper.spawningCount();
         return count;
     }
 
     public static int botsCreatedBy(MinecraftServer server, UUID creator) {
         int count = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player instanceof FakePlayer fake && creator.equals(fake.creatorUuid)) {
-                count++;
+            if (player instanceof FakePlayer fake && !fake.isAShadow) {
+                UUID quotaOwner = fake.quotaOwnerUuid != null ? fake.quotaOwnerUuid : fake.creatorUuid;
+                if (creator.equals(quotaOwner)) {
+                    count++;
+                }
             }
         }
         return count;
@@ -70,7 +75,7 @@ public final class BotLimits {
         return true;
     }
 
-    private static int limitForPlayer(ServerPlayer player) {
+    public static int limitForPlayer(ServerPlayer player) {
         String metaValue = luckPermsMeta(player.getUUID(), BotSettings.luckPermsMetaKey());
         if (metaValue != null) {
             try {

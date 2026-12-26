@@ -1,0 +1,135 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 21:41:49 +0800
+Subject: [PATCH] Sapling: configurable fake player count and advancements
+
+
+diff --git a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
+index b938e10fe5b5f3aae1d18ee769827535ed543a9c..6119361bbc1510fbd478e0f2ee6306cdae59998d 100644
+--- a/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
++++ b/net/minecraft/advancements/triggers/SimpleCriterionTrigger.java
+@@ -18,6 +18,9 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+ 
+ public abstract class SimpleCriterionTrigger<T extends SimpleCriterionTrigger.SimpleInstance> implements CriterionTrigger<T> {
+     protected void trigger(final ServerPlayer player, final Predicate<T> matcher) {
++        if (!org.leavesmc.leaves.bot.BotSettings.unlockAdvancements() && player instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            return; // Sapling - configurable fake player advancements
++        }
+         PlayerAdvancements advancements = player.getAdvancements();
+         Map<PlayerAdvancements.TriggerInstanceKey, T> listenersForType = advancements.getTriggerMapForType(this);
+         if (listenersForType != null && !listenersForType.isEmpty()) {
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 87f61911586159067618ddc9df5031f417d9f34a..8f7752d14598e9a7a126b5d26e79556dc49a02a7 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1733,7 +1733,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+     }
+ 
+     private ServerStatus.Players buildPlayerStatus() {
+-        List<ServerPlayer> players = this.playerList.realPlayers; // Leaves - only real player
++        List<ServerPlayer> players = this.playerList.getCountedPlayers(); // Leaves - only real player // Sapling - configurable fake player count
+         int maxPlayers = this.getMaxPlayers();
+         if (this.hidesOnlinePlayers()) {
+             return new ServerStatus.Players(maxPlayers, players.size(), List.of());
+@@ -1946,7 +1946,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+     @Override
+     public int getPlayerCount() {
+-        return this.playerList.realPlayers.size(); // Leaves - only real player
++        return this.playerList.getCountedPlayerCount(); // Leaves - only real player // Sapling - configurable fake player count
+     }
+ 
+     public String[] getPlayerNames() {
+diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
+index 42af032c6228d135b97ad8c9b070b9a936647aca..d6d292ab1cff235fe588a56fe8252d4a7b384d7f 100644
+--- a/net/minecraft/server/PlayerAdvancements.java
++++ b/net/minecraft/server/PlayerAdvancements.java
+@@ -101,6 +101,9 @@ public class PlayerAdvancements {
+     }
+ 
+     private void checkForAutomaticTriggers(final ServerAdvancementManager manager) {
++        if (!org.leavesmc.leaves.bot.BotSettings.unlockAdvancements() && this.player instanceof org.leavesmc.leaves.bot.FakePlayer) {
++            return; // Sapling - configurable fake player advancements
++        }
+         for (AdvancementHolder holder : manager.getAllAdvancements()) {
+             Advancement advancement = holder.value();
+             if (advancement.criteria().isEmpty()) {
+@@ -129,6 +132,7 @@ public class PlayerAdvancements {
+ 
+     public void save() {
+         if (org.spigotmc.SpigotConfig.disableAdvancementSaving) return; // Spigot
++        if (!org.leavesmc.leaves.bot.BotSettings.unlockAdvancements() && this.player instanceof org.leavesmc.leaves.bot.FakePlayer) return; // Sapling - configurable fake player advancements
+         JsonElement json = this.codec.encodeStart(JsonOps.INSTANCE, this.asData()).getOrThrow();
+ 
+         try {
+@@ -168,7 +172,7 @@ public class PlayerAdvancements {
+ 
+     public boolean award(final AdvancementHolder holder, final String criterion) {
+         // Leaves start - bot can't get advancement
+-        if (player instanceof org.leavesmc.leaves.replay.ServerPhotographer) { // Leaves - photographer
++        if (player instanceof org.leavesmc.leaves.replay.ServerPhotographer || (!org.leavesmc.leaves.bot.BotSettings.unlockAdvancements() && player instanceof org.leavesmc.leaves.bot.FakePlayer)) { // Leaves - photographer // Sapling - configurable fake player advancements
+             return false;
+         }
+         // Leaves end - bot can't get advancement
+diff --git a/net/minecraft/server/commands/ListPlayersCommand.java b/net/minecraft/server/commands/ListPlayersCommand.java
+index b2240fd3f5ace03168fd679932675a72c09e81d7..8642c4e7d76b715631d02d844648331a3a21fb58 100644
+--- a/net/minecraft/server/commands/ListPlayersCommand.java
++++ b/net/minecraft/server/commands/ListPlayersCommand.java
+@@ -33,7 +33,7 @@ public class ListPlayersCommand {
+     private static int format(final CommandSourceStack source, final Function<ServerPlayer, Component> formatter) {
+         PlayerList playerList = source.getServer().getPlayerList();
+         // CraftBukkit start
+-        List<ServerPlayer> playersTemp = playerList.realPlayers;
++        List<ServerPlayer> playersTemp = playerList.getCountedPlayers(); // Sapling - configurable fake player count
+         if (source.getBukkitSender() instanceof org.bukkit.entity.Player) {
+             org.bukkit.entity.Player sender = (org.bukkit.entity.Player) source.getBukkitSender();
+             playersTemp = playersTemp.stream().filter((ep) -> sender.canSee(ep.getBukkitEntity())).collect(java.util.stream.Collectors.toList());
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index aefa666628bc2d8bbfd547b7703495fc91230e25..d343fb104756d4a23bca5b96b630aebe5dab1d89 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -1063,7 +1063,7 @@ public abstract class PlayerList {
+ 
+     // Paper start - whitelist verify event / login event
+     public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
+-        final boolean shouldKick = this.realPlayers.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId); // Leaves - only real player
++        final boolean shouldKick = this.getCountedPlayerCount() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId); // Leaves - only real player // Sapling - configurable fake player count
+         final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
+             new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
+             io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
+@@ -1227,6 +1227,35 @@ public abstract class PlayerList {
+         return this.players.size();
+     }
+ 
++    // Sapling start - exclude fake players from server player count when configured
++    public int getCountedPlayerCount() {
++        if (org.leavesmc.leaves.bot.BotSettings.includeInPlayerCount()) {
++            return this.realPlayers.size();
++        }
++        int count = 0;
++        for (int i = 0, len = this.realPlayers.size(); i < len; i++) {
++            if (!(this.realPlayers.get(i) instanceof org.leavesmc.leaves.bot.FakePlayer)) {
++                count++;
++            }
++        }
++        return count;
++    }
++
++    public List<ServerPlayer> getCountedPlayers() {
++        if (org.leavesmc.leaves.bot.BotSettings.includeInPlayerCount()) {
++            return this.realPlayers;
++        }
++        List<ServerPlayer> result = new java.util.ArrayList<>(this.realPlayers.size());
++        for (int i = 0, len = this.realPlayers.size(); i < len; i++) {
++            ServerPlayer player = this.realPlayers.get(i);
++            if (!(player instanceof org.leavesmc.leaves.bot.FakePlayer)) {
++                result.add(player);
++            }
++        }
++        return result;
++    }
++    // Sapling end
++
+     public int getMaxPlayers() {
+         return this.server.getMaxPlayers();
+     }

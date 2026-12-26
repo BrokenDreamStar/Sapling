@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Wed, 23 Dec 2026 18:50:09 +0800
+Subject: [PATCH] Sapling: allow world unload with resident fake players
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/CraftServer.java b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
+index 2d92212fc195aae93de90d45f5bdbee6d2b49238..4cb088c9a6f6e92654bfd276bb8ffc9838455f42 100644
+--- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
++++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
+@@ -1325,7 +1325,7 @@ public final class CraftServer implements Server {
+             return false;
+         }
+ 
+-        if (!handle.realPlayers().isEmpty()) { // Leaves - skip
++        if (!handle.realPlayers().isEmpty() && handle.realPlayers().stream().anyMatch(p -> !(p instanceof org.leavesmc.leaves.bot.FakePlayer))) { // Leaves - skip // Sapling - allow unloading worlds containing only fake players
+             return false;
+         }
+ 
+@@ -1333,6 +1333,7 @@ public final class CraftServer implements Server {
+         if (!event.callEvent()) {
+             return false;
+         }
++        org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.onWorldUnloading(handle); // Sapling - save & disconnect fake players in unloading world
+ 
+         try {
+             if (save) {
