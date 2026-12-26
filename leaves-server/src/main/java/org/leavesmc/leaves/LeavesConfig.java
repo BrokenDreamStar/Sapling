@@ -756,6 +756,34 @@ public final class LeavesConfig {
 
         @GlobalConfig(value = "command-profile", validator = org.leavesmc.leaves.profiler.CommandProfileConfigValidator.class)
         public String commandProfile = "ops";
+
+        public SpearConfig spear = new SpearConfig();
+
+        @GlobalConfigCategory("spear")
+        public static class SpearConfig {
+            @GlobalConfig(value = "fix-combat-bugs", validator = SpearCombatBugsValidator.class)
+            public boolean fixCombatBugs = false;
+
+            @GlobalConfig("apply-damage-effects-to-charge")
+            public boolean applyDamageEffectsToCharge = false;
+
+            @GlobalConfig("ignore-min-reach-blindspot")
+            public boolean ignoreMinReachBlindspot = false;
+
+            private static class SpearCombatBugsValidator extends BooleanConfigValidator {
+                @Override
+                public void verify(Boolean old, Boolean value) throws IllegalArgumentException {
+                    if (old != null && old && !value) {
+                        MinecraftServer server = MinecraftServer.getServer();
+                        if (server != null && server.getPlayerList() != null) {
+                            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                                org.leavesmc.leaves.util.SpearCombatFixHelper.clearPlayerState(player);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     public static PerformanceConfig performance = new PerformanceConfig();
