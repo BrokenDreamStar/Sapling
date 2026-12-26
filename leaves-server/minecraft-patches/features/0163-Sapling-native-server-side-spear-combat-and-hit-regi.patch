@@ -1,0 +1,251 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Sat, 26 Dec 2026 21:19:57 +0800
+Subject: [PATCH] Sapling: native server-side spear combat and hit-registration
+ fixes
+
+Fix ProjectileUtil inflated hitbox margin origin black hole, delay KineticWeapon contact cooldown locking until stabAttack lands, suppress pursuit 0-damage knockback shoves (MC-303451), merge split stabAttack knockback calls to preserve Knockback enchantment on players and avoid double attacker slowdown, add broadphase-first swept view and bounded ping+interpolation rewind (MC-312216), and support optional MC-306239 charge damage modifiers and close-range blindspot removal under modify.spear.* (all off by default).
+
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index fa0ea3f5a7e5169726eb30c9b7bac8c4ed88032d..e1ef3025c30210da04aefb42b962f6fdfbfe8f2e 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -162,6 +162,11 @@ public class ServerEntity {
+ 
+         Vec3 currentPosition = this.entity.trackingPosition();
+         this.interpolationTracker.updateTracking(currentPosition);
++        // Sapling start - record tracked entity positions for lag-compensated spear hit detection
++        if (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs && !this.trackedPlayers.isEmpty()) {
++            org.leavesmc.leaves.util.SpearCombatFixHelper.recordTrackedEntity(this.entity);
++        }
++        // Sapling end - record tracked entity positions for lag-compensated spear hit detection
+         if (this.entity.syncPosition) {
+             this.tickCount = this.updateInterval.nextInterval(this.tickCount);
+             this.entity.syncPosition = false;
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 6c964b1c1ef333bfa8782dc50f9bb8dc2f5d97d3..c478f458b8eed1f5b468b34d27df2dc4764dd042 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -280,6 +280,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+     public WardenSpawnTracker wardenSpawnTracker = new WardenSpawnTracker();
+     private @Nullable BlockPos raidOmenPosition;
+     private Vec3 lastKnownClientMovement = Vec3.ZERO;
++    public org.leavesmc.leaves.util.SpearCombatFixHelper.@Nullable AttackerState sapling$spearAttackerState; // Sapling - spear sub-tick trajectory state
+     private Input lastClientInput = Input.EMPTY;
+     private final Set<ThrownEnderpearl> enderPearls = new HashSet<>();
+     private boolean postEffectsDirty = true;
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd29c803ca7 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -398,6 +398,7 @@ public class ServerGamePacketListenerImpl
+         this.player.zo = this.player.getZ();
+         this.player.doTick();
+         this.player.absSnapTo(this.firstGoodX, this.firstGoodY, this.firstGoodZ, this.player.getYRot(), this.player.getXRot());
++        org.leavesmc.leaves.util.SpearCombatFixHelper.onPlayerTickEnd(this.player); // Sapling - rotate spear sub-tick view state
+         this.tickCount++;
+         this.knownMovePacketCount = this.receivedMovePacketCount;
+         if (this.clientIsFloating && !this.player.isSleeping() && !this.player.isPassenger() && !this.player.isDeadOrDying()) {
+@@ -1528,6 +1529,7 @@ public class ServerGamePacketListenerImpl
+         float targetXRot = Mth.wrapDegrees(requestedXRot);
+         if (this.player.isPassenger()) {
+             this.player.absSnapTo(this.player.getX(), this.player.getY(), this.player.getZ(), targetYRot, targetXRot);
++            org.leavesmc.leaves.util.SpearCombatFixHelper.recordPlayerSubTickView(this.player); // Sapling - spear mounted view sweep
+             this.player.level().getChunkSource().move(this.player);
+             this.allowedPlayerTicks = 20; // CraftBukkit
+         } else {
+@@ -1986,6 +1988,7 @@ public class ServerGamePacketListenerImpl
+         }
+ 
+         this.player.teleportSetPosition(destination, relatives);
++        org.leavesmc.leaves.util.SpearCombatFixHelper.clearPlayerState(this.player); // Sapling - clear spear history on teleport
+         this.awaitingPositionFromClient = this.player.position();
+         // CraftBukkit start - update last location
+         this.lastPosX = this.awaitingPositionFromClient.x;
+@@ -2011,7 +2014,12 @@ public class ServerGamePacketListenerImpl
+                         return;
+                     } else {
+                         ItemStack itemInHand = this.player.getItemInHand(InteractionHand.MAIN_HAND);
+-                        if (this.player.cannotAttackWithItem(itemInHand, 5)) {
++                        // Sapling start - latency-adaptive spear STAB charge tolerance
++                        int stabTolerance = org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs
++                            ? org.leavesmc.leaves.util.SpearCombatFixHelper.getStabChargeTolerance(this.player)
++                            : 5;
++                        if (this.player.cannotAttackWithItem(itemInHand, stabTolerance)) {
++                        // Sapling end - latency-adaptive spear STAB charge tolerance
+                             return;
+                         }
+ 
+@@ -3823,6 +3831,7 @@ public class ServerGamePacketListenerImpl
+ 
+         this.player.setKnownMovement(movement);
+         this.receivedMovementThisTick = true;
++        org.leavesmc.leaves.util.SpearCombatFixHelper.recordPlayerSubTickMove(this.player, movement); // Sapling - spear sub-tick trajectory
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 178b26f3210d68c2ba04b168dbbdd980751839a3..19a14935e075be4b604f79b0d4f301e5b253464d 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -362,6 +362,7 @@ public abstract class Entity
+     protected final InsideBlockEffectApplier.StepBasedCollector insideEffectCollector = new InsideBlockEffectApplier.StepBasedCollector();
+     protected final InterpolationHandler interpolationHandler;
+     private CustomData customData = CustomData.EMPTY;
++    public org.leavesmc.leaves.util.SpearCombatFixHelper.@Nullable PositionHistory sapling$spearPosHistory; // Sapling - spear lag-compensation ring buffer
+     // CraftBukkit start
+     public boolean persist = true;
+     public boolean visibleByDefault = true;
+@@ -4676,6 +4677,7 @@ public abstract class Entity
+ 
+     public void teleportTo(final double x, final double y, final double z) {
+         if (this.level() instanceof ServerLevel) {
++            org.leavesmc.leaves.util.SpearCombatFixHelper.clearEntityHistory(this); // Sapling - clear spear history on teleport
+             this.snapTo(x, y, z, this.getYRot(), this.getXRot());
+             this.teleportPassengers();
+         }
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index f64be610ca8cf5b988350e038e5009d80188bf3d..664396aad52442122955ae433f7a82520e4547eb 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -3558,8 +3558,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             boolean dealtDamage = dealsDamage && target.hurtServer(serverLevel, damageSource, postEnchantmentDamage);
+             affected |= dealtDamage;
+             if (dealsKnockback) {
++                // Sapling start - merge split spear knockback calls to preserve Knockback enchant on players & prevent double slowdown
++                if (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs) {
++                    if (!dealtDamage && target instanceof ServerPlayer) {
++                        target.syncVelocity = true;
++                    }
++                    this.causeExtraKnockback(target, 0.4F + this.getKnockback(target, damageSource), oldMovement, damageSource, postEnchantmentDamage, true);
++                } else {
+                 this.causeExtraKnockback(target, 0.4F, oldMovement, damageSource, postEnchantmentDamage, false);
+                 this.causeExtraKnockback(target, this.getKnockback(target, damageSource), oldMovement, damageSource, postEnchantmentDamage, true);
++                }
++                // Sapling end - merge split spear knockback calls to preserve Knockback enchant on players & prevent double slowdown
+             }
+ 
+             if (dismounts && target.isPassenger() && !target.is(EntityTypeTags.CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE)) {
+diff --git a/net/minecraft/world/entity/ai/attributes/AttributeInstance.java b/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
+index 82fb9b7092ee37bb4b46ad9a352df64821259ddc..d4ae13e18f4c618265bdb8d71d8cceb4f0b37ccd 100644
+--- a/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
++++ b/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
+@@ -165,6 +165,34 @@ public class AttributeInstance {
+         return this.attribute.value().sanitizeValue(result); // Paper - destroy speed API - diff on change
+     }
+ 
++    // Sapling start - calculate unclamped attribute value excluding weapon base modifier (MC-306239)
++    public double sapling$calculateUnclampedValueExcluding(final Identifier excludedId) {
++        double base = this.getBaseValue();
++
++        for (AttributeModifier modifier : this.getModifiersOrEmpty(AttributeModifier.Operation.ADD_VALUE)) {
++            if (!modifier.id().equals(excludedId)) {
++                base += modifier.amount();
++            }
++        }
++
++        double result = base;
++
++        for (AttributeModifier modifier : this.getModifiersOrEmpty(AttributeModifier.Operation.ADD_MULTIPLIED_BASE)) {
++            if (!modifier.id().equals(excludedId)) {
++                result += base * modifier.amount();
++            }
++        }
++
++        for (AttributeModifier modifier : this.getModifiersOrEmpty(AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)) {
++            if (!modifier.id().equals(excludedId)) {
++                result *= 1.0 + modifier.amount();
++            }
++        }
++
++        return result;
++    }
++    // Sapling end - calculate unclamped attribute value excluding weapon base modifier (MC-306239)
++
+     private Collection<AttributeModifier> getModifiersOrEmpty(final AttributeModifier.Operation operation) {
+         return this.modifiersByOperation.getOrDefault(operation, Map.of()).values();
+     }
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index aa957dc65eb9a4ba5c7f8cae5e2f9abe9e3a3f4a..5725a670ef38d82fe0e8abe4cd64752877741307 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1395,8 +1395,17 @@ public abstract class Player extends Avatar implements ContainerUser {
+         Vec3 oldMovement = target.getDeltaMovement();
+         boolean wasHurt = dealsDamage && target.hurtOrSimulate(damageSource, totalDamage);
+         if (dealsKnockback) {
++            // Sapling start - merge split spear knockback calls to preserve Knockback enchant on players & prevent double slowdown
++            if (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs) {
++                if (!wasHurt && target instanceof ServerPlayer) {
++                    target.syncVelocity = true;
++                }
++                this.causeExtraKnockback(target, 0.4F + this.getKnockback(target, damageSource), oldMovement, damageSource, totalDamage, true);
++            } else {
+             this.causeExtraKnockback(target, 0.4F, oldMovement, damageSource, totalDamage, false);
+             this.causeExtraKnockback(target, this.getKnockback(target, damageSource), oldMovement, damageSource, totalDamage, true);
++            }
++            // Sapling end - merge split spear knockback calls to preserve Knockback enchant on players & prevent double slowdown
+         }
+ 
+         boolean dismounted = false;
+diff --git a/net/minecraft/world/entity/projectile/ProjectileUtil.java b/net/minecraft/world/entity/projectile/ProjectileUtil.java
+index 990d4b50edd40757449298640f9ee5e71daa110d..f9e472e84a56b13a0f8f88ef602ef1c5a130432f 100644
+--- a/net/minecraft/world/entity/projectile/ProjectileUtil.java
++++ b/net/minecraft/world/entity/projectile/ProjectileUtil.java
+@@ -223,6 +223,17 @@ public final class ProjectileUtil {
+ 
+         for (Entity entity : level.getEntities(source, targetSearchArea, matching)) {
+             AABB entityBB = entity.getBoundingBox();
++            // Sapling start - fix inflated hitbox margin origin black hole
++            if (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs) {
++                Vec3 hitPos = org.leavesmc.leaves.util.SpearCombatFixHelper.clipEntityBoxWithMargin(
++                    level, source, from, to, entityBB, entityMargin, clipType, includeFromEntity, projectSurfaceHitLocation
++                );
++                if (hitPos != null) {
++                    collector.add(new EntityHitResult(entity, hitPos));
++                }
++                continue;
++            }
++            // Sapling end - fix inflated hitbox margin origin black hole
+             if (includeFromEntity && entityBB.contains(from)) {
+                 collector.add(new EntityHitResult(entity, from));
+             } else {
+diff --git a/net/minecraft/world/item/component/KineticWeapon.java b/net/minecraft/world/item/component/KineticWeapon.java
+index a5597339d39e9f1205393b1e8dcc754534193371..6ba865c0fc758e8e6470a458b45ed12d431a9f22 100644
+--- a/net/minecraft/world/item/component/KineticWeapon.java
++++ b/net/minecraft/world/item/component/KineticWeapon.java
+@@ -100,6 +100,14 @@ public record KineticWeapon(
+     }
+ 
+     public void damageEntities(final ItemStack stack, final int ticksRemaining, final LivingEntity livingEntity, final EquipmentSlot equipmentSlot) {
++        // Sapling start - native server-side spear charge combat & hit-registration fixes
++        if (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs
++            || org.leavesmc.leaves.LeavesConfig.modify.spear.applyDamageEffectsToCharge
++            || org.leavesmc.leaves.LeavesConfig.modify.spear.ignoreMinReachBlindspot) {
++            org.leavesmc.leaves.util.SpearCombatFixHelper.damageKineticEntities(this, stack, ticksRemaining, livingEntity, equipmentSlot);
++            return;
++        }
++        // Sapling end - native server-side spear charge combat & hit-registration fixes
+         int ticksUsed = stack.getUseDuration(livingEntity) - ticksRemaining;
+         if (ticksUsed >= this.delayTicks) {
+             ticksUsed -= this.delayTicks;
+diff --git a/net/minecraft/world/item/component/PiercingWeapon.java b/net/minecraft/world/item/component/PiercingWeapon.java
+index bf520ec9a7db00529f95ed666e69bc4b1f6fe50d..5961bbb43f4a9cd15cec3a27294d0acb50fac6b7 100644
+--- a/net/minecraft/world/item/component/PiercingWeapon.java
++++ b/net/minecraft/world/item/component/PiercingWeapon.java
+@@ -76,8 +76,14 @@ public record PiercingWeapon(boolean dealsKnockback, boolean dismounts, Optional
+         AttackRange attackRange = attacker.getAttackRangeWith(weaponItem);
+         boolean hitSomething = false;
+ 
+-        for (EntityHitResult hitResult : ProjectileUtil.getHitEntitiesAlong(attacker, attackRange, e1 -> canHitEntity(attacker, e1), ClipContext.Block.COLLIDER)
+-            .<Collection<EntityHitResult>>map(a -> List.of(), e -> e)) {
++        // Sapling start - lag-compensated swept piercing hit detection & close-range blindspot option
++        Collection<EntityHitResult> piercingHits = (org.leavesmc.leaves.LeavesConfig.modify.spear.fixCombatBugs
++            || org.leavesmc.leaves.LeavesConfig.modify.spear.ignoreMinReachBlindspot)
++            ? org.leavesmc.leaves.util.SpearCombatFixHelper.resolvePiercingTargets(attacker, attackRange)
++            : ProjectileUtil.getHitEntitiesAlong(attacker, attackRange, e1 -> canHitEntity(attacker, e1), ClipContext.Block.COLLIDER)
++                .<Collection<EntityHitResult>>map(a -> List.of(), e -> e);
++        for (EntityHitResult hitResult : piercingHits) {
++        // Sapling end - lag-compensated swept piercing hit detection & close-range blindspot option
+             hitSomething |= attacker.stabAttack(hand, hitResult.getEntity(), damage, true, this.dealsKnockback, this.dismounts);
+         }
+ 
