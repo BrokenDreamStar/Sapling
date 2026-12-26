@@ -17,7 +17,7 @@ public class ServerFeatureManager implements FeatureManager {
             BYTEBUF,
             UPDATE_SUPPRESSION_EVENT
         ));
-        if (Boolean.getBoolean("leavesclip.enable.mixin")) {
+        if (Boolean.getBoolean("sapling.enable.mixin") || Boolean.getBoolean("leavesclip.enable.mixin")) {
             availableFeatures.add(MIXIN);
         }
     }
