@@ -92,7 +92,7 @@ public final class LeavesConfig {
 
         GlobalConfigManager.init();
 
-        LeavesCommand.INSTANCE.register();
+        LeavesCommand.registerCommands();
     }
 
     public static void reload() {
@@ -1139,10 +1139,10 @@ public final class LeavesConfig {
             }
 
             @GlobalConfig(value = "download-source", lock = true, validator = DownloadSourceValidator.class)
-            public String source = "application";
+            public String source = "github";
 
             public static class DownloadSourceValidator extends StringConfigValidator {
-                private static final List<String> suggestSourceList = List.of("application", "cloud");
+                private static final List<String> suggestSourceList = List.of("github", "application", "cloud");
 
                 @Override
                 public List<String> valueSuggest() {

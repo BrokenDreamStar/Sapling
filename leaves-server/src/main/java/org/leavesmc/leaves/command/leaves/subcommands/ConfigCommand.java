@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import org.leavesmc.leaves.command.ArgumentNode;
 import org.leavesmc.leaves.command.CommandContext;
 import org.leavesmc.leaves.command.CommandUtils;
+import org.leavesmc.leaves.command.leaves.LeavesCommand;
 import org.leavesmc.leaves.command.leaves.LeavesSubcommand;
 import org.leavesmc.leaves.config.GlobalConfigManager;
 import org.leavesmc.leaves.config.VerifiedConfig;
@@ -112,7 +113,7 @@ public class ConfigCommand extends LeavesSubcommand {
                 ));
                 Bukkit.getOnlinePlayers()
                     .stream()
-                    .filter(player -> player.hasPermission("leaves.command.config.notify") && player != context.getSender())
+                    .filter(player -> LeavesCommand.hasConfigNotifyPermission(player) && player != context.getSender())
                     .forEach(
                         player -> player.sendMessage(join(spaces(),
                             text(context.getSender().getName() + ":", GRAY),
