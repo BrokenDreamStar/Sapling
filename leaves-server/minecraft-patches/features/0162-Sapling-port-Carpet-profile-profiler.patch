@@ -1,0 +1,488 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Fri, 25 Dec 2026 09:59:34 +0800
+Subject: [PATCH] Sapling: port Carpet /profile profiler
+
+Port CarpetProfiler and /profile command hooks from fabric-carpet (https://github.com/gnembon/fabric-carpet, licensed under MIT), adapted to Paper's tick loop, incremental autosave, Moonrise chunk ticking, and Leaves tick-guard-lambda with zero-allocation primitive hot-path accumulators.
+
+diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
+index df8c0d344198ec5ff579670a96fa846b8335ae01..9a8d0e7fcf5c951c983a493bf7cd3641118e1cac 100644
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -369,6 +369,7 @@ public class Commands {
+         // Paper end - Brigadier Command API
+         org.leavesmc.leaves.bot.PlayerCommand.register(this.dispatcher, context); // Sapling - carpet fake player command
+         org.leavesmc.leaves.bot.storage.BotCommand.register(this.dispatcher); // Sapling - GCA /bot manual save & load command
++        org.leavesmc.leaves.profiler.ProfileCommand.register(this.dispatcher, context); // Sapling - carpet /profile command
+         this.dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
+     }
+ 
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 4351ae9d8933a8c330c3b93c924d57842d037833..ecc1b9f0bf8afd633f3a4bd2d709d4b062158b2f 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1008,6 +1008,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         }
+ 
+         LOGGER.info("Stopping server");
++        org.leavesmc.leaves.profiler.CarpetProfiler.cleanup_tick_report(); // Sapling - carpet profiler
+         Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
+         org.leavesmc.leaves.bot.storage.FakePlayerResidentManager.onServerStopping(this); // Sapling - save resident fake players and disconnect synchronously before shutdown
+         // CraftBukkit start
+@@ -1230,6 +1231,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+                 // record execution time
+                 this.taskExecutionTime += (now - start);
++                org.leavesmc.leaves.profiler.CarpetProfiler.record_async_tasks_nanos(now - start); // Sapling - carpet profiler
+ 
+                 // wait for unpark or deadline
+                 final long toWait = deadline - now;
+@@ -1342,6 +1344,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+                     this.delayedTasksMaxNextTickTimeNanos = Math.max(Util.getNanos() + thisTickNanos, this.nextTickTimeNanos);
+                     this.startMeasuringTaskExecutionTime();
+                     this.recordTaskExecutionTimeWhileWaiting(); // Paper - improve tick loop - record task execution here on MSPT
++                    org.leavesmc.leaves.profiler.CarpetProfiler.end_tick_profiling(this); // Sapling - carpet profiler
+                     this.finishMeasuringTaskExecutionTime();
+                     if (sprinting) {
+                         this.tickRateManager.endTickWork();
+@@ -1621,6 +1624,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         }
+         Profiler.get().push("save");
+         final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
++        long autosaveStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section(); // Sapling - carpet profiler
+         try {
+             this.isSaving = true;
+             if (playerSaveInterval > 0) {
+@@ -1639,6 +1643,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             }
+         } finally {
+             this.isSaving = false;
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.AUTOSAVE, autosaveStart); // Sapling - carpet profiler
+         }
+         Profiler.get().pop();
+         // Paper end - Incremental chunk and player saving
+@@ -1663,11 +1668,20 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+     }
+ 
+     protected void processPacketsAndTick(final boolean sprinting) {
++        org.leavesmc.leaves.profiler.CarpetProfiler.start_tick_profiling(); // Sapling - carpet profiler
++        try { // Sapling - carpet profiler
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("tick");
+         this.tickFrame.start();
+         // Paper - improve tick loop - moved into runAllTasksAtTickStart
+-        this.runAllTasksAtTickStart(); // Paper - improve tick loop
++        // Sapling start - carpet profiler
++        long asyncStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++            this.runAllTasksAtTickStart(); // Paper - improve tick loop
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.ASYNC_TASKS, asyncStart);
++        }
++        // Sapling end - carpet profiler
+         this.tickServer(sprinting ? () -> false : this::haveTime);
+         // Paper start - rewrite chunk system
+         final Throwable crash = this.chunkSystemCrash;
+@@ -1679,6 +1693,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         this.tickFrame.end();
+         this.recordEndOfTick(); // Paper - improve tick loop
+         profiler.pop();
++        } finally { // Sapling - carpet profiler
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_tick_work(); // Sapling - carpet profiler
++        } // Sapling - carpet profiler
+     }
+ 
+     private void autoSave() {
+@@ -1686,7 +1703,14 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         LOGGER.debug("Autosave started");
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("save");
+-        this.saveEverything(true, false, false);
++        // Sapling start - carpet profiler
++        long autosaveStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++            this.saveEverything(true, false, false);
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.AUTOSAVE, autosaveStart);
++        }
++        // Sapling end - carpet profiler
+         profiler.pop();
+         LOGGER.debug("Autosave finished");
+     }
+@@ -1848,7 +1872,14 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+         profiler.popPush("server gui refresh");
+ 
+-        org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handleTick(this.tickCount); // Leaves - protocol
++        // Sapling start - carpet profiler
++        long carpetStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++            org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handleTick(this.tickCount); // Leaves - protocol
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.CARPET, carpetStart);
++        }
++        // Sapling end - carpet profiler
+ 
+         org.leavesmc.leaves.util.BreakBedrockList.endTick(); // Leaves - break bedrock list
+ 
+@@ -1877,7 +1908,14 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+     }
+ 
+     protected void tickConnection() {
+-        this.getConnection().tick();
++        // Sapling start - carpet profiler
++        long networkStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++            this.getConnection().tick();
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.NETWORK, networkStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     public void forceGameTimeSynchronization() {
+diff --git a/net/minecraft/server/ServerFunctionManager.java b/net/minecraft/server/ServerFunctionManager.java
+index d4d2947a57ec8ae12b796da9b2ef7f73ec92534f..e70af3a96c42c5ad683aa48d8da5b8fb0c09ff9b 100644
+--- a/net/minecraft/server/ServerFunctionManager.java
++++ b/net/minecraft/server/ServerFunctionManager.java
+@@ -39,6 +39,10 @@ public class ServerFunctionManager {
+     }
+ 
+     public void tick() {
++        // Sapling start - carpet profiler
++        long datapacksStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++        // Sapling end - carpet profiler
+         if (this.server.tickRateManager().runsNormally()) {
+             if (this.postReload) {
+                 this.postReload = false;
+@@ -48,6 +52,11 @@ public class ServerFunctionManager {
+ 
+             this.executeTagFunctions(this.ticking, TICK_FUNCTION_TAG);
+         }
++        // Sapling start - carpet profiler
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_global_section(org.leavesmc.leaves.profiler.CarpetProfiler.GlobalSection.DATAPACKS, datapacksStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     private void executeTagFunctions(final Collection<CommandFunction<CommandSourceStack>> functions, final Identifier loadFunctionTag) {
+diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
+index 5837e6922c9834f456600f3011151d003ef89eb9..33a38c2193fb2cfaeef4ff5f88dba501a4fd512e 100644
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -399,6 +399,10 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+     }
+ 
+     protected void tick(final BooleanSupplier haveTime) {
++        // Sapling start - carpet profiler
++        long unloadingStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++        // Sapling end - carpet profiler
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("poi");
+         this.poiManager.tick(haveTime);
+@@ -408,6 +412,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+         }
+ 
+         profiler.pop();
++        // Sapling start - carpet profiler
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this.level, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.UNLOADING, unloadingStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     public boolean hasWork() {
+diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
+index 0a78b9a99d30214e93076c86ac21180c0278205a..06c286f33d8378aa15c2c3b6ff1434bf81d40301 100644
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -499,11 +499,18 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+     public void tick(final BooleanSupplier haveTime, final boolean tickChunks) {
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("purge");
+-        if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.spigotConfig.unloadFrozenChunks) { // Spigot
+-            this.ticketStorage.purgeStaleTickets(this.chunkMap);
+-        }
++        // Sapling start - carpet profiler
++        long ticketStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++            if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.spigotConfig.unloadFrozenChunks) { // Spigot
++                this.ticketStorage.purgeStaleTickets(this.chunkMap);
++            }
+ 
+-        this.runDistanceManagerUpdates();
++            this.runDistanceManagerUpdates();
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this.level, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.TICKET_MANAGER, ticketStart);
++        }
++        // Sapling end - carpet profiler
+         profiler.popPush("chunks");
+         if (tickChunks) {
+             ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getPlayerChunkLoader().tick(); // Paper - rewrite chunk system
+@@ -547,6 +554,9 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+     }
+ 
+     private void tickChunks(final ProfilerFiller profiler) {
++        long spawningStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section(); // Sapling - carpet profiler
++        boolean doMobSpawning; // Sapling - carpet profiler
++        try { // Sapling - carpet profiler
+         profiler.push("naturalSpawnCount");
+         int chunkCount = this.distanceManager.getNaturalSpawnChunkCount();
+         // Paper start - Optional per player mob spawns
+@@ -572,7 +582,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+         }
+         // Paper end - Optional per player mob spawns
+         this.lastSpawnState = spawnCookie;
+-        boolean doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !this.level.players().isEmpty(); // CraftBukkit
++        doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !this.level.players().isEmpty(); // CraftBukkit // Sapling - carpet profiler
+         int tickSpeed = this.level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
+         List<MobCategory> spawningCategories;
+         if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
+@@ -608,12 +618,24 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+         } finally {
+             spawningChunks.clear();
+         }
++        // Sapling start - carpet profiler: pause Spawning across iterateTickingChunksFaster so tickChunk (Environment / Random Ticks) is not double-counted
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this.level, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.SPAWNING, spawningStart);
++        }
++        // Sapling end - carpet profiler
+ 
+         profiler.popPush("tickTickingChunks");
+         this.iterateTickingChunksFaster(); // Paper - chunk tick iteration optimizations
+         if (doMobSpawning) {
+-            profiler.popPush("customSpawners");
+-            this.level.tickCustomSpawners(this.spawnEnemies);
++            // Sapling start - carpet profiler
++            long customSpawnerStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++            try {
++                profiler.popPush("customSpawners");
++                this.level.tickCustomSpawners(this.spawnEnemies);
++            } finally {
++                org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this.level, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.SPAWNING, customSpawnerStart);
++            }
++            // Sapling end - carpet profiler
+         }
+ 
+         profiler.pop();
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index de77329bae05f8e67d6e7536e51e617c128fdea1..3f1003c1ab073dfc12fd6669fdb05a980935b88a 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -813,9 +813,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         this.environmentAttributes().invalidateTickCache();
+         TickRateManager tickRateManager = this.tickRateManager();
+         boolean runs = tickRateManager.runsNormally();
++        long carpetSectionStart = 0L; // Sapling - carpet profiler
+         if (runs) {
+             profiler.push("world border");
+             this.getWorldBorder().tick();
++            carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section(); // Sapling - carpet profiler
+             profiler.popPush("weather");
+             this.advanceWeatherCycle();
+             profiler.pop();
+@@ -854,6 +856,12 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             this.tickTime();
+         }
+ 
++        // Sapling start - carpet profiler
++        if (carpetSectionStart != 0L) {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.ENVIRONMENT, carpetSectionStart);
++            carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        }
++        // Sapling end - carpet profiler
+         profiler.push("tickPending");
+         if (!this.isDebug() && runs) {
+             long tick = this.getGameTime();
+@@ -864,13 +872,26 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             profiler.pop();
+         }
+ 
++        // Sapling start - carpet profiler
++        if (carpetSectionStart != 0L) {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.SCHEDULE_TICKS, carpetSectionStart);
++            carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        }
++        // Sapling end - carpet profiler
+         profiler.popPush("raid");
+         if (runs) {
+             this.raids.tick(this);
+         }
+ 
++        // Sapling start - carpet profiler
++        if (carpetSectionStart != 0L) {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.RAID, carpetSectionStart);
++            carpetSectionStart = 0L;
++        }
++        // Sapling end - carpet profiler
+         profiler.popPush("chunkSource");
+         this.getChunkSource().tick(haveTime, true);
++        carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section(); // Sapling - carpet profiler
+         profiler.popPush("blockEvents");
+         if (runs) {
+             this.runBlockEvents();
+@@ -887,7 +908,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             this.emptyTime++;
+         }
+ 
++        // Sapling start - carpet profiler
++        if (carpetSectionStart != 0L) {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.BLOCK_EVENTS, carpetSectionStart);
++            carpetSectionStart = 0L;
++        }
++        // Sapling end - carpet profiler
+         if (this.emptyTime < 300) {
++            carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section(); // Sapling - carpet profiler
++            try { // Sapling - carpet profiler
+             profiler.push("entities");
+             if (this.dragonFight != null && runs) {
+                 profiler.push("dragonFight");
+@@ -917,6 +946,10 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                                     profiler.push("tick");
+                                     // Leaves start - copied from this.guardEntityTick
+                                     if (org.leavesmc.leaves.LeavesConfig.performance.remove.tickGuardLambda) {
++                                        // Sapling start - carpet profiler
++                                        long entityStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_entity_tick();
++                                        try {
++                                        // Sapling end - carpet profiler
+                                         try {
+                                             this.tickNonPassenger(entity); // Leaves - changed
+                                         // Leaves start - update suppression crash fix - for dragon dupe
+@@ -934,6 +967,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                                             // Paper end - Prevent block entity and entity crashes
+                                         }
+                                         this.moonrise$midTickTasks(); // Paper - rewrite chunk system
++                                        // Sapling start - carpet profiler
++                                        } finally {
++                                            org.leavesmc.leaves.profiler.CarpetProfiler.end_entity_tick(this, entity, entityStart);
++                                        }
++                                        // Sapling end - carpet profiler
+                                     } else {
+                                         this.guardEntityTick(this::tickNonPassenger, entity);
+                                     }
+@@ -944,6 +982,12 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                         }
+                     }
+                 );
++            // Sapling start - carpet profiler
++            } finally {
++                org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.ENTITIES, carpetSectionStart);
++                carpetSectionStart = 0L;
++            }
++            // Sapling end - carpet profiler
+             if (this.paperConfig().unsupportedSettings.ticking.blockEntities) { // Paper - option to disable ticking
+             profiler.popPush("blockEntities");
+             if (org.leavesmc.leaves.LeavesConfig.modify.elytraAeronautics.enableNoChunkLoad) {
+@@ -1060,6 +1104,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         int minX = chunkPos.getMinBlockX();
+         int minZ = chunkPos.getMinBlockZ();
+         ProfilerFiller profiler = Profiler.get();
++        // Sapling start - carpet profiler
++        long carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection carpetWorldSection = org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.ENVIRONMENT;
++        try {
++        // Sapling end - carpet profiler
+         profiler.push("iceandsnow");
+ 
+         if (!this.paperConfig().environment.disableIceAndSnow) { // Paper - Option to disable ice and snow
+@@ -1070,12 +1119,24 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         }
+         } // Paper - Option to disable ice and snow
+ 
++        // Sapling start - carpet profiler
++        if (carpetSectionStart != 0L) {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, carpetWorldSection, carpetSectionStart);
++            carpetWorldSection = org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.RANDOM_TICKS;
++            carpetSectionStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        }
++        // Sapling end - carpet profiler
+         profiler.popPush("tickBlocks");
+         if (tickSpeed > 0) {
+             this.optimiseRandomTick(chunk, tickSpeed); // Paper - optimise random ticking
+         }
+ 
+         profiler.pop();
++        // Sapling start - carpet profiler
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, carpetWorldSection, carpetSectionStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     public void tickThunder(final LevelChunk chunk) {
+diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
+index 563b3d2d30cc392eee498908f398a9ebc0e9e475..a9cfeb9725093988199adb95fb7460d63d7b6e40 100644
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -1520,6 +1520,10 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+     }
+ 
+     public void tickBlockEntities() {
++        // Sapling start - carpet profiler
++        long blockEntitiesStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_section();
++        try {
++        // Sapling end - carpet profiler
+         this.tickingBlockEntities = true;
+         if (!this.pendingBlockEntityTickers.isEmpty()) {
+             this.blockEntityTickers.addAll(this.pendingBlockEntityTickers);
+@@ -1550,9 +1554,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+ 
+         this.blockEntityTickers.removeAll(toRemove); // Paper - Fix MC-117075 use removeAll
+         this.tickingBlockEntities = false;
++        // Sapling start - carpet profiler
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_world_section(this, org.leavesmc.leaves.profiler.CarpetProfiler.WorldSection.BLOCK_ENTITIES, blockEntitiesStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     public <T extends Entity> void guardEntityTick(final Consumer<T> tick, final T entity) {
++        // Sapling start - carpet profiler
++        long entityStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_entity_tick();
++        try {
++        // Sapling end - carpet profiler
+         try {
+             tick.accept(entity);
+         } catch (Throwable t) {
+@@ -1564,6 +1577,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+             // Paper end - Prevent block entity and entity crashes
+         }
+         this.moonrise$midTickTasks(); // Paper - rewrite chunk system
++        // Sapling start - carpet profiler
++        } finally {
++            org.leavesmc.leaves.profiler.CarpetProfiler.end_entity_tick(this, entity, entityStart);
++        }
++        // Sapling end - carpet profiler
+     }
+ 
+     // Paper start - Option to prevent armor stands from doing entity lookups
+diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
+index 35c100cf2629ee1496a340fae4dea42a4d282558..8e6788dbb956dadb4dd775336c65edb72efd867b 100644
+--- a/net/minecraft/world/level/chunk/LevelChunk.java
++++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -995,6 +995,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+ 
+         @Override
+         public void tick() {
++            // Sapling start - carpet profiler
++            long tileEntityStart = org.leavesmc.leaves.profiler.CarpetProfiler.start_entity_tick();
++            try {
++            // Sapling end - carpet profiler
+             if (!this.blockEntity.isRemoved() && this.blockEntity.hasLevel()) {
+                 BlockPos pos = this.blockEntity.getBlockPos();
+                 if (LevelChunk.this.isTicking(pos)) {
+@@ -1034,6 +1038,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+                     }
+                 }
+             }
++            // Sapling start - carpet profiler
++            } finally {
++                org.leavesmc.leaves.profiler.CarpetProfiler.end_block_entity_tick(LevelChunk.this.level, this.blockEntity, tileEntityStart);
++            }
++            // Sapling end - carpet profiler
+         }
+ 
+         @Override
