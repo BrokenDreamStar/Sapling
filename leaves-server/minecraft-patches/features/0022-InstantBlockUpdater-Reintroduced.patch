@@ -6,7 +6,7 @@ Subject: [PATCH] InstantBlockUpdater Reintroduced
 This patch is Powered by Carpet-TIS-Addition(https://github.com/plusls/Carpet-TIS-Addition)
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index c2b823b493a5429284997742881012a03a69c027..2dcbba2d1042fdc7aeafc09618e88921ea21a14a 100644
+index f826cfa2b841f72bcc27485562c7a31951aae1f0..fb7f9a9df9db82d3fae257a9e7b11a3b334fcc08 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -947,12 +947,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -30,7 +30,7 @@ index c2b823b493a5429284997742881012a03a69c027..2dcbba2d1042fdc7aeafc09618e88921
          this.debugSynchronizers.tick(this.server.debugSubscribers());
          profiler.pop();
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index a025afc68c447d114774b3b50625863f23532d0a..a28deff10bb8391d427df0f3e5754533fd5f8f07 100644
+index d2034dfcc35c0d5b2fa16ad174999b8dd28f004f..85d4e96fb381ae47f1086aaf34355a6f49dd9e91 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -117,7 +117,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
@@ -42,7 +42,7 @@ index a025afc68c447d114774b3b50625863f23532d0a..a28deff10bb8391d427df0f3e5754533
      private final List<TickingBlockEntity> pendingBlockEntityTickers = new ArrayList<>();
      private boolean tickingBlockEntities;
      protected final Thread thread;
-@@ -854,7 +854,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -859,7 +859,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          this.dimension = dimension;
          this.isClientSide = isClientSide;
          this.thread = Thread.currentThread();

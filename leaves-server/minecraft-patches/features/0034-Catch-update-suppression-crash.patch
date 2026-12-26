@@ -31,10 +31,10 @@ index b39ed51f68907a6ff0f547e4b833265a63773090..cd25e9fef2e21d6dfe9a2a243c00faf0
                          throw PacketUtils.makeReportedException(e, (Packet<? extends T>)this.packet, this.listener);
                      }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 066846349068c9468a665baeebe458f6f040d440..9cdcc88a2568bf09f695fe990bc482daf7d70dfd 100644
+index 6f9acba60a874d57485eac975e53c86444b556e9..e272f266d1a824df424aebdf4b91b7325fe6d812 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1817,10 +1817,20 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1818,10 +1818,20 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
              try {
                  level.tick(haveTime);
@@ -59,7 +59,7 @@ index 066846349068c9468a665baeebe458f6f040d440..9cdcc88a2568bf09f695fe990bc482da
  
              profiler.pop();
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index c226a6cdcf55c35095b872c2bc3ed10151224202..56df789483aebf3356ba37a38d24757c8b87f697 100644
+index fb7f9a9df9db82d3fae257a9e7b11a3b334fcc08..4b2468f588f5cffc5405dbf17917e5cf71a7c734 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -913,6 +913,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -75,10 +75,10 @@ index c226a6cdcf55c35095b872c2bc3ed10151224202..56df789483aebf3356ba37a38d24757c
                                              if (throwable instanceof ThreadDeath) throw throwable; // Paper
                                              // Paper start - Prevent block entity and entity crashes
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index a9534e247108279eb2078c2787dc2bb9f6d07a15..d44ae40a9eceb9ab5e4caf6e567e3c2cd58940d4 100644
+index e9988ef3ab73889b339d8fb9525d5d2a326f1e21..b8915c3d1489183ba3a33c0eb60115b58383442c 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -957,6 +957,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -970,6 +970,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
                  ((org.bukkit.craftbukkit.CraftWorldBorder) this.getBukkitEntity().getWorldBorder()).getHandle().tick();
              }
              // CraftBukkit end
@@ -162,10 +162,10 @@ index e0179e546c7ab11564d5f488ce6df1fe3f04b85f..46b809ecd5c3e8c8d66d38f5f0b7dc4c
      }
  
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index e78a5ff643ca4b6cec124444798f97babd3c23df..f47bebd8823df777ed9dbd7a2ca55d15b5f0995c 100644
+index 016d0d932f4c30e4b350dff4c692edb56aeda0e6..e21e935c39195f530888e70985d3bca2b1e7816a 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -370,7 +370,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -365,7 +365,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              return null;
          }
  
@@ -174,7 +174,7 @@ index e78a5ff643ca4b6cec124444798f97babd3c23df..f47bebd8823df777ed9dbd7a2ca55d15
          this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(localX, y, localZ, state);
          this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(localX, y, localZ, state);
          this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(localX, y, localZ, state);
-@@ -439,6 +439,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -434,6 +434,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
  
          this.markUnsaved();
          return oldState;

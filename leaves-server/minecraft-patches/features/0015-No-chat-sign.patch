@@ -99,10 +99,10 @@ index fffb0a9d8c55c861910883fa0fde2f3c753d639a..76532d28dae7052acff2623808f05929
          private static final String PREFIX = "data:image/png;base64,";
          public static final Codec<ServerStatus.Favicon> CODEC = Codec.STRING.comapFlatMap(string -> {
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index f7cf2276893027413427d667ae3d1bb9905c46e4..1aea36743486f8b0f136c7153c846070a3e7c507 100644
+index 5a981cee9c42e6743a576cef4e369731cca403eb..b7f7a61e3018b5ed86dbbc12bcb0276279a94bce 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -784,7 +784,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -792,7 +792,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
          // Paper start - Add setting for proxy online mode status
          return properties.enforceSecureProfile
              && io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode()
@@ -112,10 +112,10 @@ index f7cf2276893027413427d667ae3d1bb9905c46e4..1aea36743486f8b0f136c7153c846070
      }
  
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 591be71c2c5b05f8d5edbbe05e01e1de23669d31..1dcfd600b18efe8c7e33b81f40ceae68374fabb7 100644
+index 107db5bf48bdaf671a859c653801e118c3cc098f..870e5a2ccbf6c4e5be3c2c63dccd5accd8fe20f4 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -337,10 +337,25 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -342,10 +342,25 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      }
  
      public void send(final Packet<?> packet) {
@@ -144,10 +144,10 @@ index 591be71c2c5b05f8d5edbbe05e01e1de23669d31..1dcfd600b18efe8c7e33b81f40ceae68
          if (packet == null) {
              return;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index a0de538e11f30e9757ee509a0e960c3d534b6196..41844dd056cea7526c1f739947cf12ab0ed77307 100644
+index 2532e777b52bc44b649ea2f14399e85f7cbaf44d..44752034e00259370e8509452bdf189d13ae724e 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1204,7 +1204,7 @@ public abstract class PlayerList {
+@@ -1207,7 +1207,7 @@ public abstract class PlayerList {
      }
  
      public boolean verifyChatTrusted(final PlayerChatMessage message) {

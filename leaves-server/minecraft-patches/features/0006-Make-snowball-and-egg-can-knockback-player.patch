@@ -5,10 +5,10 @@ Subject: [PATCH] Make snowball and egg can knockback player
 
 
 diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
-index 1d5449090d0649cb03cf87a0175aebedded20132..c4b4ea2a3a00d00b0c1da0be8fe4c781f2335b25 100644
+index 5bc3f2972f8537006e34a6d80b9213a389e1aeaf..611814bd996ab4b5f1524e1a579cfaf94ff024fe 100644
 --- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
 +++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
-@@ -61,6 +61,12 @@ public class ThrownEgg extends ThrowableItemProjectile {
+@@ -62,6 +62,12 @@ public class ThrownEgg extends ThrowableItemProjectile {
      protected void onHitEntity(final EntityHitResult hitResult) {
          super.onHitEntity(hitResult);
          hitResult.getEntity().hurt(this.damageSources().thrown(this, this.getOwner()), 0.0F);

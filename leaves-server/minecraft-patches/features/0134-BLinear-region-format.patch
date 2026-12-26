@@ -89,10 +89,10 @@ index 5e2b8ccf93784e645edb95915756cbacfc181ee2..e45f0305b8eee6f84d1d17cb86fb95c7
              if (access.hasWorldData()) {
                  Dynamic<?> levelDataUnfixed;
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 4dd7837537c81c784cc469fecfcad7dfa8cf13c3..a075d69d953e7e88c08b162326951af781c6b62a 100644
+index b2da1573f41b9cf4d0736dd01f42cc8299df2755..530acd9f062683d6357f5ab9238851bcc619c4e3 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1060,6 +1060,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1061,6 +1061,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          this.saveAllChunks(false, true, false, true); // Paper - rewrite chunk system
  
          this.isSaving = false;

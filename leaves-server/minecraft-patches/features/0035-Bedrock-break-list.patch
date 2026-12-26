@@ -5,10 +5,10 @@ Subject: [PATCH] Bedrock break list
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 557a02539bbc51743b8efaa1e468d0925142a181..b79a44a31118a20a22af2943f5094165423d8ed4 100644
+index e272f266d1a824df424aebdf4b91b7325fe6d812..34c4dff5c426b40e5ffab619cd9299e28d1a7fae 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1854,6 +1854,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1855,6 +1855,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
          org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handleTick(this.tickCount); // Leaves - protocol
  
@@ -18,7 +18,7 @@ index 557a02539bbc51743b8efaa1e468d0925142a181..b79a44a31118a20a22af2943f5094165
              tickable.run();
          }
 diff --git a/net/minecraft/server/ServerScoreboard.java b/net/minecraft/server/ServerScoreboard.java
-index 6b78bea980a152e75d8d599a9ba32c347a094a7c..e2a7d3c8c36ba7d13da554f154661dd37906fcb0 100644
+index 2a180ff28f80c29b2f9be006581268c00a65cc21..9f3a62d4b16085dc437712d03533af86dc990e62 100644
 --- a/net/minecraft/server/ServerScoreboard.java
 +++ b/net/minecraft/server/ServerScoreboard.java
 @@ -167,6 +167,7 @@ public class ServerScoreboard extends Scoreboard {

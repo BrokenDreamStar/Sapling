@@ -5,10 +5,10 @@ Subject: [PATCH] Fix SculkCatalyst exp skip
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-index 38a9d7a72d93a3f7a347802a748fc6f7c439d90c..90701a7362889a2bb6ea06b1694bc137270eebcd 100644
+index d5f1f95c31d56c1553a08521ee3fad5bfe613784..b35ebd9b78d6a3e58f0a6a23df398a6d7ccf8615 100644
 --- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-@@ -979,7 +979,7 @@ public class CraftEventFactory {
+@@ -981,7 +981,7 @@ public class CraftEventFactory {
      public static EntityDeathEvent callEntityDeathEvent(ServerLevel level, net.minecraft.world.entity.LivingEntity victim, DamageSource damageSource, List<Entity.DefaultDrop> drops, boolean delayedDrops) { // Paper - Restore vanilla drops behavior
          CraftLivingEntity entity = (CraftLivingEntity) victim.getBukkitEntity();
          CraftDamageSource bukkitDamageSource = new CraftDamageSource(damageSource);
@@ -17,7 +17,7 @@ index 38a9d7a72d93a3f7a347802a748fc6f7c439d90c..90701a7362889a2bb6ea06b1694bc137
          populateFields(victim, event); // Paper - make cancellable
          event.callEvent();
  
-@@ -989,6 +989,7 @@ public class CraftEventFactory {
+@@ -991,6 +991,7 @@ public class CraftEventFactory {
  
          playDeathSound(victim, event, damageSource);
          victim.expToDrop = event.getDroppedExp();
@@ -25,7 +25,7 @@ index 38a9d7a72d93a3f7a347802a748fc6f7c439d90c..90701a7362889a2bb6ea06b1694bc137
  
          Runnable dropAll = () -> {
              dropAllItems(drops, item -> victim.spawnAtLocation(level, item));
-@@ -1036,6 +1037,7 @@ public class CraftEventFactory {
+@@ -1038,6 +1039,7 @@ public class CraftEventFactory {
          victim.newLevel = event.getNewLevel();
          victim.newTotalExp = event.getNewTotalExp();
          victim.expToDrop = event.getDroppedExp();

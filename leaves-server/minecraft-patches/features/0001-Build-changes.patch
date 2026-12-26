@@ -5,7 +5,7 @@ Subject: [PATCH] Build changes
 
 
 diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
-index 121ce8bba3cd654427135e5f44cc75c8ea7c62ba..cba4d6bd197f996239d0f874d2d844a342ac6eb0 100644
+index 0db387ef4b739193c5f970c1a17e3a0ed5165e15..0ecdc2cd58c0da3de6ca40426d2e0a559e9ab893 100644
 --- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
 +++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
 @@ -30,7 +30,7 @@ import net.minecraft.world.phys.AABB;
@@ -18,10 +18,10 @@ index 121ce8bba3cd654427135e5f44cc75c8ea7c62ba..cba4d6bd197f996239d0f874d2d844a3
      private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
  
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 3f517b8c8aececd3170e5a8a4c33aca746551488..ae829bba5bd78da40c439bafd7e3167f6e399ff0 100644
+index 1ffc409a1cbbee3379ebb1193f84b6187df1f5d1..2ed0ff467dd075485b5577d0b49a2befaab20fb0 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1283,7 +1283,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1284,7 +1284,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
                  LOGGER.info("*************************************************************************************");
                  LOGGER.info("This is the first time you're starting this server.");
                  LOGGER.info("It's recommended you read our 'Getting Started' documentation for guidance.");
@@ -30,7 +30,7 @@ index 3f517b8c8aececd3170e5a8a4c33aca746551488..ae829bba5bd78da40c439bafd7e3167f
                  LOGGER.info("*************************************************************************************");
              }
              // Paper end - Add onboarding message for initial server start
-@@ -1940,7 +1940,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1961,7 +1961,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      public String getServerModName() {

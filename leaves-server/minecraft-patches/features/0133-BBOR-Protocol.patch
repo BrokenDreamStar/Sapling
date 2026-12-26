@@ -5,10 +5,10 @@ Subject: [PATCH] BBOR Protocol
 
 
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 112bb30d0bfa238075ba8fcce0d63a8ac6cb322a..6a24b87f1f0382e18a1db7c1ea774a4aa642a797 100644
+index d91fb91123b937b47c7dd122b5726c2bca713b31..5afaf5715493999f7d3fd225c8b21ffc6153396e 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -744,6 +744,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -739,6 +739,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
  
      public void setLoaded(final boolean loaded) {
          this.loaded = loaded;

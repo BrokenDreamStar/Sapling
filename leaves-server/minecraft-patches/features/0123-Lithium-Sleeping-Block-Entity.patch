@@ -86,10 +86,10 @@ index d8cacf975c2c35e5fe7370bd5b007fbe0d4bd031..335e52e61606fb1a13f984026ead1044
          }
      }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 0fef1d5ae74a3e282a71f1debf4cc7304cec1582..97844dbbf2ddc5c40c076257d7928901f963fd1f 100644
+index 04c76f4af1bc32460ad46019133b8c26badc4a5c..70555f9c3a6d0a76b56fd02a49ef9736dc83b8f4 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2813,6 +2813,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2815,6 +2815,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
          for (TickingBlockEntity ticker : this.blockEntityTickers) {
              BlockPos blockPos = ticker.getPos();
@@ -144,7 +144,7 @@ index 4e116d72f63b4e5417c393191114f0fc61fa45fe..322bcefb5ac919f22c47c1fdfa419645
  
      public void checkDespawn() {
 diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
-index 4d236426db5a3ec922f06c30bd31957d62781695..562e6e20e8ee3c90111c5578e0978947b3035e77 100644
+index caa820c058b7aa98c081ceeda0cd6715c36f5477..cbb8c057f0be1fe2b900c5099c830f06624e161b 100644
 --- a/net/minecraft/world/entity/item/ItemEntity.java
 +++ b/net/minecraft/world/entity/item/ItemEntity.java
 @@ -36,8 +36,12 @@ import net.minecraft.world.level.storage.ValueInput;
@@ -161,7 +161,7 @@ index 4d236426db5a3ec922f06c30bd31957d62781695..562e6e20e8ee3c90111c5578e0978947
      private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData.defineId(ItemEntity.class, EntityDataSerializers.ITEM_STACK);
      private static final float FLOAT_HEIGHT = 0.1F;
      public static final float EYE_HEIGHT = 0.2125F;
-@@ -531,6 +535,25 @@ public class ItemEntity extends Entity implements TraceableEntity {
+@@ -535,6 +539,25 @@ public class ItemEntity extends Entity implements TraceableEntity {
      }
  
      public void setItem(final ItemStack itemStack) {
@@ -187,7 +187,7 @@ index 4d236426db5a3ec922f06c30bd31957d62781695..562e6e20e8ee3c90111c5578e0978947
          this.getEntityData().set(DATA_ITEM, itemStack);
          this.despawnRate = this.level().paperConfig().entities.spawning.altItemDespawnRate.enabled ? this.level().paperConfig().entities.spawning.altItemDespawnRate.items.getOrDefault(itemStack.getItem(), this.level().paperConfig().entities.spawning.itemDespawnRate) : this.level().paperConfig().entities.spawning.itemDespawnRate; // Paper - Alternative item-despawn-rate
      }
-@@ -603,4 +626,77 @@ public class ItemEntity extends Entity implements TraceableEntity {
+@@ -607,4 +630,77 @@ public class ItemEntity extends Entity implements TraceableEntity {
      public MoveSimulationType getMoveSimulationType() {
          return MoveSimulationType.SERVER_AND_CLIENT;
      }
@@ -448,10 +448,10 @@ index 17fb94c0b9695a665c802b19aa7f0dbb109fd8c5..b319d42f87d48cd46a33f877f097633d
 +    // Leaves end - Lithium Sleeping Block Entity
  }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 1fb870257774e6c0533e10ce9663df7bde24d13d..08d15b098423e9c40395fcc1f67b0cddd3a67c4e 100644
+index 74375e3343561ed39b9a450b75f850295044b57b..91082054abc800a53ed579120e5454c4866bf6e5 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1170,6 +1170,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1175,6 +1175,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
                  int neighbourUpdateFlags = updateFlags & ~(Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_NEIGHBORS);
                  // Leaves start - no block update
                  if (org.leavesmc.leaves.command.leaves.subcommands.BlockUpdateCommand.isNoBlockUpdate()) {
@@ -459,7 +459,7 @@ index 1fb870257774e6c0533e10ce9663df7bde24d13d..08d15b098423e9c40395fcc1f67b0cdd
                      this.updatePOIOnBlockStateChange(pos, oldState, newState);
                      return;
                  }
-@@ -1534,7 +1535,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1538,7 +1539,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper end - Fix MC-117075 use removeAll
              if (ticker.isRemoved()) {
                  toRemove.add(ticker); // Paper - Fix MC-117075 use removeAll
@@ -468,7 +468,7 @@ index 1fb870257774e6c0533e10ce9663df7bde24d13d..08d15b098423e9c40395fcc1f67b0cdd
                  ticker.tick();
                  // Paper start - rewrite chunk system
                  if ((++tickedEntities & 7) == 0) {
-@@ -1590,6 +1591,27 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1598,6 +1599,27 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          return this.shouldTickBlocksAt(ChunkPos.pack(pos));
      }
  
@@ -1428,7 +1428,7 @@ index c669d0ad531fc43bb7799bd011ed73ccf7b6244a..80614ca6a6207278bc91b7f5a402bb08
 +    // Leaves end - Lithium Sleeping Block Entity
  }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 4ab1e61b73405e1951d152a659aa02a93adaeb48..1818c79f8fb53ed8d4cfce5581542e294f016da6 100644
+index 49409e4d631aadf03687c51e40f7d59dab2702be..291d6225b66ee743247f49d5b621665baf7d5b40 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -27,8 +27,29 @@ import net.minecraft.world.level.storage.ValueInput;
@@ -2463,10 +2463,10 @@ index a17816888108dedc9e821d4f3f582bb5adf20a97..da0bf5da2744b2b97ea3d3599f343510
      }
  
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 3f94257d20ceb2ffc7df69fcc83e6911fc9ee3af..112bb30d0bfa238075ba8fcce0d63a8ac6cb322a 100644
+index 6c6e64b076f61c295b55ddb6fbb9e758ed999fe0..d91fb91123b937b47c7dd122b5726c2bca713b31 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -906,10 +906,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -901,10 +901,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              this.tickersInLevel.compute(blockEntity.getBlockPos(), (blockPos, existingTicker) -> {
                  TickingBlockEntity actualTicker = this.createTicker(blockEntity, ticker);
                  if (existingTicker != null) {
@@ -2479,7 +2479,7 @@ index 3f94257d20ceb2ffc7df69fcc83e6911fc9ee3af..112bb30d0bfa238075ba8fcce0d63a8a
                      this.level.addBlockEntityTicker(result);
                      return result;
                  } else {
-@@ -1008,14 +1010,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -1003,14 +1005,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          void run(LevelChunk levelChunk);
      }
  

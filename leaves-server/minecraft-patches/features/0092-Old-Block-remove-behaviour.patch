@@ -246,7 +246,7 @@ index 07cc7f3b41f296aab5b10e77cd8688937a2ff4e4..89865df9ec05f5f131b84bdef7dd1fa0
      protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
          Containers.updateNeighboursAfterDestroy(state, level, pos);
 diff --git a/net/minecraft/world/level/block/CrafterBlock.java b/net/minecraft/world/level/block/CrafterBlock.java
-index e786e152fde9a4ced6ac00aeef1351bb6869f792..983c5c1979c0204ce9c2f6b61b6a2676aa511921 100644
+index d44060cfbc431004f18908d5e2119f179328013c..c0c73ba88cd4882988905a84524a0dd1b18b564e 100644
 --- a/net/minecraft/world/level/block/CrafterBlock.java
 +++ b/net/minecraft/world/level/block/CrafterBlock.java
 @@ -124,6 +124,14 @@ public class CrafterBlock extends BaseEntityBlock {
@@ -751,7 +751,7 @@ index c00cbfa4d0238ae42a91023a29d674ae98de6400..899ed80405935bcbb3a43b1203a1693c
      protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
          BlockPos basePos = pos.relative(state.getValue(FACING).getOpposite());
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index 8b2a2e2ba0bb4809609add9675d8018691e5d28f..07c9538e778540df6a33385e4b96105adc778e34 100644
+index 20098d25832d6b9664c72b207b44cc56965ae0fc..a17816888108dedc9e821d4f3f582bb5adf20a97 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
 @@ -164,6 +164,15 @@ public abstract class BlockBehaviour implements FeatureElement {
@@ -784,10 +784,10 @@ index 8b2a2e2ba0bb4809609add9675d8018691e5d28f..07c9538e778540df6a33385e4b96105a
              this.getBlock().affectNeighborsAfterRemoval(this.asState(), level, pos, movedByPiston);
          }
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index f47bebd8823df777ed9dbd7a2ca55d15b5f0995c..1db12184835a34b8a334d40e826aaceeb6b162c9 100644
+index e21e935c39195f530888e70985d3bca2b1e7816a..8f0a4991dae55b3a14b9cea8a499d4a5b14872ac 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -393,6 +393,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -388,6 +388,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          boolean blockChanged = !oldState.is(newBlock);
          boolean movedByPiston = (flags & Block.UPDATE_MOVE_BY_PISTON) != 0;
          boolean sideEffects = (flags & Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0;
@@ -796,7 +796,7 @@ index f47bebd8823df777ed9dbd7a2ca55d15b5f0995c..1db12184835a34b8a334d40e826aacee
          if (blockChanged && oldState.hasBlockEntity() && !state.shouldChangedStateKeepBlockEntity(oldState)) {
              if (!this.level.isClientSide() && sideEffects) {
                  BlockEntity blockEntity = this.level.getBlockEntity(pos);
-@@ -409,6 +411,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -404,6 +406,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              && ((flags & Block.UPDATE_NEIGHBORS) != 0 || movedByPiston)) {
              oldState.affectNeighborsAfterRemoval(serverLevel, pos, movedByPiston);
          }

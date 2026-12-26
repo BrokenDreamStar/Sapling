@@ -5,10 +5,10 @@ Subject: [PATCH] Leaves Server Config And Command
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 720589c31ab384bd0152d48b0aa8fe36ab51151b..cd5f4d83e6c2a7ade9945399b8a93a8b0dd2c1b8 100644
+index 2ed0ff467dd075485b5577d0b49a2befaab20fb0..2e01efcb8a1386d7502c38dc2c8f25556954846e 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -2319,6 +2319,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2340,6 +2340,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              )
              .thenAcceptAsync(newResources -> {
                  io.papermc.paper.command.brigadier.PaperBrigadier.moveBukkitCommands(this.resources.managers().getCommands(), newResources.managers().getCommands()); // Paper
@@ -17,7 +17,7 @@ index 720589c31ab384bd0152d48b0aa8fe36ab51151b..cd5f4d83e6c2a7ade9945399b8a93a8b
                  this.resources = newResources;
                  this.packRepository.setSelected(packsToEnable, false); // Paper - add pendingReload flag to determine required pack loading - false as this is *after* a reload (see above)
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index c5718a87ea53be98b2cae5e2d77d96067f277311..9832d3ab3aa75ac33f8eb36a3c2be8f3533bb930 100644
+index 3e67e8bee7f238be6e029e95556969fecc8ad703..ed3918f7b2a5d8d189b69ccb4ab8e75f51511736 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -254,6 +254,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface

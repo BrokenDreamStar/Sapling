@@ -6,10 +6,10 @@ Subject: [PATCH] Return nether portal fix
 This patch is powered by NetherPortalFix(https://github.com/TwelveIterationMods/NetherPortalFix)
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 166c40fb88dcb3d5a2be022b3fcc783284a7863d..a9534e247108279eb2078c2787dc2bb9f6d07a15 100644
+index 3597c5e762dc507c98be7f6d27fac9cb04477b1d..e9988ef3ab73889b339d8fb9525d5d2a326f1e21 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1681,6 +1681,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1694,6 +1694,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
          this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
          // CraftBukkit end
@@ -30,10 +30,10 @@ index 166c40fb88dcb3d5a2be022b3fcc783284a7863d..a9534e247108279eb2078c2787dc2bb9
          if (this.isBlocking()) {
              this.stopUsingItem();
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 41844dd056cea7526c1f739947cf12ab0ed77307..c8c2c9720c8eca0d3ce7c983307d382f8bbc792e 100644
+index 44752034e00259370e8509452bdf189d13ae724e..6b735c997ee7ba464409487ad21bb71eb4a4ebc5 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -713,6 +713,18 @@ public abstract class PlayerList {
+@@ -716,6 +716,18 @@ public abstract class PlayerList {
          // It's possible for respawn to be in a diff dimension
          if (fromLevel != level) {
              new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), fromLevel.getWorld()).callEvent();

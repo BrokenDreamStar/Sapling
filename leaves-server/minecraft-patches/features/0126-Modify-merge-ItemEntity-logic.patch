@@ -6,10 +6,10 @@ Subject: [PATCH] Modify merge ItemEntity logic
 Add followTickSequenceMerge to modify merge items, due to Paper's modification of the merge radius, when the merge radius is large and stacks containing many items get stuck in an unexpected position, individual items may never reach their destination. This configuration option is added to fix this behavior.
 
 diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
-index 562e6e20e8ee3c90111c5578e0978947b3035e77..2b9ddc353765ac669c626fcfb70c52fe56b4d6d1 100644
+index cbb8c057f0be1fe2b900c5099c830f06624e161b..6f728ad439cd5550a2717a5271bf9e616ca63450 100644
 --- a/net/minecraft/world/entity/item/ItemEntity.java
 +++ b/net/minecraft/world/entity/item/ItemEntity.java
-@@ -298,7 +298,7 @@ public class ItemEntity extends Entity implements TraceableEntity, ChangePublish
+@@ -302,7 +302,7 @@ public class ItemEntity extends Entity implements TraceableEntity, ChangePublish
          ItemStack thisItemStack = this.getItem();
          ItemStack otherItemStack = other.getItem();
          if (Objects.equals(this.target, other.target) && areMergable(thisItemStack, otherItemStack)) {

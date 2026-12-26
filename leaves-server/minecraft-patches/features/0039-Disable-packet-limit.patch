@@ -5,7 +5,7 @@ Subject: [PATCH] Disable packet limit
 
 
 diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index f3478fb6eb6bb814dfc9c3485cc92ba973b6e530..48f4e8aa8c779483c0ddf3260ee5208fc5727903 100644
+index c4df18f72ccc321e2c9efd2683b6210522f9425a..9c8d33de59fccf4b60cc679e2a38e9719b32a916 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -242,8 +242,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -20,10 +20,10 @@ index f3478fb6eb6bb814dfc9c3485cc92ba973b6e530..48f4e8aa8c779483c0ddf3260ee5208f
                  synchronized (PACKET_LIMIT_LOCK) {
                      if (this.allPacketCounts != null) {
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 4cb5ff8dc232ff5017d2ed02bd3e18c10863fc6d..b9830cd9043ef1aa94eb3bf6c9cc459ead7ae830 100644
+index 37930b234b306cb8b4fb7e188e1988970b21bd58..ffd4b5a1fdce8c90e1d4c5adad51ed9cc4f0e11d 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -865,7 +865,7 @@ public class ServerGamePacketListenerImpl
+@@ -873,7 +873,7 @@ public class ServerGamePacketListenerImpl
      @Override
      public void handleCustomCommandSuggestions(final ServerboundCommandSuggestionPacket packet) {
          // Paper start - throttle tab completions
@@ -32,7 +32,7 @@ index 4cb5ff8dc232ff5017d2ed02bd3e18c10863fc6d..b9830cd9043ef1aa94eb3bf6c9cc459e
              this.disconnectAsync(Component.translatable("disconnect.spam"), org.bukkit.event.player.PlayerKickEvent.Cause.SPAM);
              return;
          }
-@@ -2138,6 +2138,7 @@ public class ServerGamePacketListenerImpl
+@@ -2145,6 +2145,7 @@ public class ServerGamePacketListenerImpl
      private long lastLimitedPacket = -1;
  
      private boolean checkLimit(long timestamp) {
@@ -40,7 +40,7 @@ index 4cb5ff8dc232ff5017d2ed02bd3e18c10863fc6d..b9830cd9043ef1aa94eb3bf6c9cc459e
          if (!io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.incomingPacketThreshold.enabled()) {
              return true;
          }
-@@ -2702,6 +2703,7 @@ public class ServerGamePacketListenerImpl
+@@ -2709,6 +2710,7 @@ public class ServerGamePacketListenerImpl
  
      // Spigot start - spam exclusions
      private void detectRateSpam(final TickThrottler throttler, final String message) {
@@ -48,7 +48,7 @@ index 4cb5ff8dc232ff5017d2ed02bd3e18c10863fc6d..b9830cd9043ef1aa94eb3bf6c9cc459e
          if (io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.commands.enabled) {
              for (String exclude : io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.commands.exclusions) {
                  if (exclude != null && message.startsWith(exclude)) {
-@@ -3462,7 +3464,7 @@ public class ServerGamePacketListenerImpl
+@@ -3469,7 +3471,7 @@ public class ServerGamePacketListenerImpl
      @Override
      public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
          // Paper start - auto recipe limit

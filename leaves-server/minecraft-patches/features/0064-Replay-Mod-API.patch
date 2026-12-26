@@ -116,10 +116,10 @@ index ed15d9b2b8146400b8b8abaa79ffa1ee6d33b063..4e5a41982b19a53582a0ca11b23faad0
                      result.add(player);
                      if (result.size() >= limit) {
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 1dbd93cc23d6c7d907d5ae4c4096e6618f82e392..4dd7837537c81c784cc469fecfcad7dfa8cf13c3 100644
+index 34c4dff5c426b40e5ffab619cd9299e28d1a7fae..b2da1573f41b9cf4d0736dd01f42cc8299df2755 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1736,7 +1736,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1737,7 +1737,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      private ServerStatus.Players buildPlayerStatus() {
@@ -128,7 +128,7 @@ index 1dbd93cc23d6c7d907d5ae4c4096e6618f82e392..4dd7837537c81c784cc469fecfcad7df
          int maxPlayers = this.getMaxPlayers();
          if (this.hidesOnlinePlayers()) {
              return new ServerStatus.Players(maxPlayers, players.size(), List.of());
-@@ -1951,7 +1951,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1972,7 +1972,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
      @Override
      public int getPlayerCount() {
@@ -137,7 +137,7 @@ index 1dbd93cc23d6c7d907d5ae4c4096e6618f82e392..4dd7837537c81c784cc469fecfcad7df
      }
  
      public String[] getPlayerNames() {
-@@ -2171,7 +2171,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2192,7 +2192,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
          int count = 0;
  
@@ -146,7 +146,7 @@ index 1dbd93cc23d6c7d907d5ae4c4096e6618f82e392..4dd7837537c81c784cc469fecfcad7df
              // Paper start - Expand PlayerGameModeChangeEvent
              org.bukkit.event.player.PlayerGameModeChangeEvent event = player.setGameMode(gameType, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.DEFAULT_GAMEMODE, null);
              if (event == null || event.isCancelled()) {
-@@ -2479,7 +2479,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2501,7 +2501,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              PlayerList playerList = this.getPlayerList();
              UserWhiteList whiteList = playerList.getWhiteList();
  
@@ -169,10 +169,10 @@ index 6475085f0ea2be805aede33d8396facf4bb874c1..81f1128bce6e3138caff9ed9f368dc18
          }
          // Leaves end - bot can't get advancement
 diff --git a/net/minecraft/server/ServerScoreboard.java b/net/minecraft/server/ServerScoreboard.java
-index e2a7d3c8c36ba7d13da554f154661dd37906fcb0..d2ca6134af2d906ab89fe57dfcda768dd5079f19 100644
+index 9f3a62d4b16085dc437712d03533af86dc990e62..2f279da950cc75a36e3486b4724fbd24ec1bf771 100644
 --- a/net/minecraft/server/ServerScoreboard.java
 +++ b/net/minecraft/server/ServerScoreboard.java
-@@ -250,7 +250,7 @@ public class ServerScoreboard extends Scoreboard {
+@@ -252,7 +252,7 @@ public class ServerScoreboard extends Scoreboard {
      public void startTrackingObjective(final Objective objective) {
          List<Packet<?>> packets = this.getStartTrackingPackets(objective);
  
@@ -181,7 +181,7 @@ index e2a7d3c8c36ba7d13da554f154661dd37906fcb0..d2ca6134af2d906ab89fe57dfcda768d
              if (player.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
              for (Packet<?> packet : packets) {
                  player.connection.send(packet);
-@@ -276,7 +276,7 @@ public class ServerScoreboard extends Scoreboard {
+@@ -278,7 +278,7 @@ public class ServerScoreboard extends Scoreboard {
      public void stopTrackingObjective(final Objective objective) {
          List<Packet<?>> packets = this.getStopTrackingPackets(objective);
  
@@ -309,10 +309,10 @@ index 37c9f983ae89c497f44a1b7967d741abf909e0a0..d7fb2505f2a86ca0d81f144624ef2e1a
  
              this.setListData(players);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 85e27b0d50f266e997729e89d0ada634d1c0182e..76887c9d4357f6f6b0a69d4468422ca9534bb208 100644
+index 1c1e17847bf5320cf44ad0b8c72b17ddb5e56f70..027e4bc35f4d443c4b479461de66bb45effbc154 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -3123,7 +3123,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3125,7 +3125,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.add(player);
                  // Leaves start - skip
@@ -321,7 +321,7 @@ index 85e27b0d50f266e997729e89d0ada634d1c0182e..76887c9d4357f6f6b0a69d4468422ca9
                      ServerLevel.this.realPlayers.add(player);
                  }
                  // Leaves end - skip
-@@ -3197,7 +3197,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3199,7 +3199,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.remove(player);
                  // Leaves start - skip
@@ -331,16 +331,18 @@ index 85e27b0d50f266e997729e89d0ada634d1c0182e..76887c9d4357f6f6b0a69d4468422ca9
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 205e9a15fa9af3dfb2a16f8414401077b12cc37d..83990c3e883ead443f4619d5af2641b9665b74d5 100644
+index b8915c3d1489183ba3a33c0eb60115b58383442c..0ec5ff9da2798370dbb5807340176d785865870b 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -974,5 +974,5 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -986,7 +986,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+ 
      // Paper start - Rework map holder tracking
      // Sends updates for every map the player holds, both carried and viewed in item frames, at the rates decided by each holder
 -    private void sendMapUpdates() {
 +    protected void sendMapUpdates() { // Leaves - private -> protected
          this.mapUpdateTick++;
          if (this.subscribedMaps.isEmpty()) {
+             return;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
 index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..7a4dc3313c500a9b153e18fe917961c7fbdcdee5 100644
 --- a/net/minecraft/server/players/PlayerList.java

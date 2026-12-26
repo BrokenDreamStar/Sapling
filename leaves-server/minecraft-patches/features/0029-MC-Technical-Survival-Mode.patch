@@ -6,10 +6,10 @@ Subject: [PATCH] MC Technical Survival Mode
 Will automatically overwrite some configuration after startup
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index f9efdf637d784f1bd188d25e2cf03aed8cc899b4..166c40fb88dcb3d5a2be022b3fcc783284a7863d 100644
+index 281cefe9411c0410860f650e4e52d1025a752eba..3597c5e762dc507c98be7f6d27fac9cb04477b1d 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1872,7 +1872,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1885,7 +1885,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
      public boolean isInvulnerableTo(final ServerLevel level, final DamageSource source) {
          // Paper start - disable player cramming
          return (super.isInvulnerableTo(level, source) || this.isChangingDimension() && !source.is(DamageTypes.ENDER_PEARL) || !this.connection.hasClientLoaded())
@@ -84,7 +84,7 @@ index b594e92adc4ba7e0e98c2240913244ba34b60a0b..7fd6bc124aba985204bd2555bac6a2c6
                  }
                  // Paper end - Fix bees aging inside; use exitTickCounter to keep actual bee life
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index dfbb33c46063971c6bad17350a332781218a6741..d06985c7595c1914b49877f491bef3f116a29c41 100644
+index 0994f674c5b067fadd97652441c3433a5533583d..b00985c1e9e8054eb5b208c3510967245b64a5d1 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -268,7 +268,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
