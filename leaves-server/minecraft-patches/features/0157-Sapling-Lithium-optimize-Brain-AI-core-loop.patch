@@ -1,0 +1,397 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 21:35:18 +0800
+Subject: [PATCH] Sapling: Lithium optimize Brain AI core loop
+
+Port collections.brain, ai.task.memory_changes, ai.task.launch, and ai.task.replace_streams from Lithium (CaffeineMC/lithium, by JellySquid, IMS, and 2No2Name, licensed under LGPL-3.0).
+Replaces Brain and Behavior hot maps with fastutil reference maps, caches entryCondition checks via memoryModCount, maintains MaskedList views for active/running behaviors, and eliminates per-tick Stream allocations.
+
+diff --git a/net/minecraft/world/entity/ai/Brain.java b/net/minecraft/world/entity/ai/Brain.java
+index 2b22bbfac4e324969e7cff368c690ee915d33a66..5f6bebfd104a5430cec4198d65633c9905cd0e00 100644
+--- a/net/minecraft/world/entity/ai/Brain.java
++++ b/net/minecraft/world/entity/ai/Brain.java
+@@ -35,18 +35,88 @@ import net.minecraft.world.entity.schedule.Activity;
+ import net.minecraft.world.phys.Vec3;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class Brain<E extends LivingEntity> {
++public class Brain<E extends LivingEntity> implements org.leavesmc.leaves.lithium.common.ai.brain.MemoryModificationCounter { // Sapling - Lithium: optimize brain
+     private static final int SCHEDULE_UPDATE_DELAY = 20;
+-    private final Map<MemoryModuleType<?>, MemorySlot<?>> memories = Maps.newHashMap();
+-    private final Map<SensorType<? extends Sensor<? super E>>, Sensor<? super E>> sensors = Maps.newLinkedHashMap();
++    private final Map<MemoryModuleType<?>, MemorySlot<?>> memories = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>(); // Sapling - Lithium: collections.brain
++    private final Map<SensorType<? extends Sensor<? super E>>, Sensor<? super E>> sensors = new it.unimi.dsi.fastutil.objects.Reference2ReferenceLinkedOpenHashMap<>(); // Sapling - Lithium: collections.brain
+     private final Map<Integer, Map<Activity, Set<BehaviorControl<? super E>>>> availableBehaviorsByPriority = Maps.newTreeMap();
+     private @Nullable EnvironmentAttribute<Activity> schedule;
+-    private final Map<Activity, Set<Pair<MemoryModuleType<?>, MemoryStatus>>> activityRequirements = Maps.newHashMap();
++    private final Map<Activity, Set<Pair<MemoryModuleType<?>, MemoryStatus>>> activityRequirements = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(); // Sapling - Lithium: collections.brain
+     private final Map<Activity, Set<MemoryModuleType<?>>> activityMemoriesToEraseWhenStopped = Maps.newHashMap();
+     private Set<Activity> coreActivities = Sets.newHashSet();
+     private final Set<Activity> activeActivities = Sets.newHashSet();
+     private Activity defaultActivity = Activity.IDLE;
+     private long lastScheduleUpdate = -9999L;
++    // Sapling start - Lithium: ai.task.memory_changes + ai.task.launch
++    private long lithium$memoryModCount = 1L;
++    private org.leavesmc.leaves.lithium.common.util.collections.@Nullable MaskedList<BehaviorControl<? super E>> lithium$possibleBehaviors;
++    private org.leavesmc.leaves.lithium.common.util.collections.@Nullable MaskedList<BehaviorControl<? super E>> lithium$runningBehaviors;
++
++    @Override
++    public long lithium$getMemoryValueModCount() {
++        return this.lithium$memoryModCount;
++    }
++
++    @Override
++    public void lithium$onMemoryModified() {
++        this.lithium$memoryModCount++;
++    }
++
++    private void lithium$onBehaviorsAddedOrRemoved() {
++        this.lithium$runningBehaviors = null;
++        this.lithium$possibleBehaviors = null;
++    }
++
++    private void lithium$onSetActiveActivity() {
++        if (this.lithium$possibleBehaviors == null) {
++            return;
++        }
++        for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
++            for (Entry<Activity, Set<BehaviorControl<? super E>>> entry : map.entrySet()) {
++                Activity activity = entry.getKey();
++                boolean isPossible = this.activeActivities.contains(activity);
++                for (BehaviorControl<? super E> task : entry.getValue()) {
++                    this.lithium$possibleBehaviors.setVisible(task, isPossible);
++                }
++            }
++        }
++    }
++
++    private org.leavesmc.leaves.lithium.common.util.collections.MaskedList<BehaviorControl<? super E>> lithium$getPossibleBehaviors() {
++        if (this.lithium$possibleBehaviors == null) {
++            org.leavesmc.leaves.lithium.common.util.collections.MaskedList<BehaviorControl<? super E>> list =
++                new org.leavesmc.leaves.lithium.common.util.collections.MaskedList<>();
++            for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
++                for (Entry<Activity, Set<BehaviorControl<? super E>>> entry : map.entrySet()) {
++                    Activity activity = entry.getKey();
++                    boolean isPossible = this.activeActivities.contains(activity);
++                    for (BehaviorControl<? super E> task : entry.getValue()) {
++                        list.add(task);
++                        list.setVisible(task, isPossible);
++                    }
++                }
++            }
++            this.lithium$possibleBehaviors = list;
++        }
++        return this.lithium$possibleBehaviors;
++    }
++
++    private org.leavesmc.leaves.lithium.common.util.collections.MaskedList<BehaviorControl<? super E>> lithium$getCurrentlyRunningTasks() {
++        if (this.lithium$runningBehaviors == null) {
++            org.leavesmc.leaves.lithium.common.util.collections.MaskedList<BehaviorControl<? super E>> list =
++                new org.leavesmc.leaves.lithium.common.util.collections.MaskedList<>(new ObjectArrayList<>(), false);
++            for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
++                for (Set<BehaviorControl<? super E>> set : map.values()) {
++                    for (BehaviorControl<? super E> task : set) {
++                        list.addOrSet(task, task.getStatus() == Behavior.Status.RUNNING);
++                    }
++                }
++            }
++            this.lithium$runningBehaviors = list;
++        }
++        return this.lithium$runningBehaviors;
++    }
++    // Sapling end - Lithium: ai.task.memory_changes + ai.task.launch
+ 
+     public static <E extends LivingEntity> Brain.Provider<E> provider(final Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes) {
+         return new Brain.Provider<>(ImmutableList.of(), sensorTypes, var0 -> List.of());
+@@ -103,6 +173,7 @@ public class Brain<E extends LivingEntity> {
+ 
+     private void registerMemory(final MemoryModuleType<?> memoryType) {
+         this.memories.putIfAbsent(memoryType, MemorySlot.create());
++        this.lithium$onMemoryModified(); // Sapling - Lithium: ai.task.memory_changes
+     }
+ 
+     public Brain() {
+@@ -153,11 +224,15 @@ public class Brain<E extends LivingEntity> {
+ 
+     public void clearMemories() {
+         this.memories.values().forEach(MemorySlot::clear);
++        this.lithium$onMemoryModified(); // Sapling - Lithium: ai.task.memory_changes
+     }
+ 
+     public <U> void eraseMemory(final MemoryModuleType<U> type) {
+         MemorySlot<U> slot = this.getMemorySlotIfPresent(type);
+         if (slot != null) {
++            if (slot.hasValue()) {
++                this.lithium$onMemoryModified(); // Sapling - Lithium: ai.task.memory_changes
++            }
+             slot.clear();
+         }
+     }
+@@ -190,6 +265,9 @@ public class Brain<E extends LivingEntity> {
+                 value = null;
+             }
+ 
++            if (slot.hasValue() == (value == null)) {
++                this.lithium$onMemoryModified(); // Sapling - Lithium: ai.task.memory_changes
++            }
+             if (value == null) {
+                 slot.clear();
+             } else {
+@@ -205,6 +283,9 @@ public class Brain<E extends LivingEntity> {
+                 value = null;
+             }
+ 
++            if (slot.hasValue() == (value == null)) {
++                this.lithium$onMemoryModified(); // Sapling - Lithium: ai.task.memory_changes
++            }
+             if (value == null) {
+                 slot.clear();
+             } else {
+@@ -266,6 +347,12 @@ public class Brain<E extends LivingEntity> {
+     @Deprecated
+     @VisibleForDebug
+     public List<BehaviorControl<? super E>> getRunningBehaviors() {
++        // Sapling start - Lithium: ai.task.launch
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain) {
++            return this.lithium$getCurrentlyRunningTasks();
++        }
++        this.lithium$runningBehaviors = null;
++        // Sapling end - Lithium: ai.task.launch
+         List<BehaviorControl<? super E>> runningBehaviours = new ObjectArrayList<>();
+ 
+         for (Map<Activity, Set<BehaviorControl<? super E>>> behavioursByActivities : this.availableBehaviorsByPriority.values()) {
+@@ -309,6 +396,7 @@ public class Brain<E extends LivingEntity> {
+             this.activeActivities.clear();
+             this.activeActivities.addAll(this.coreActivities);
+             this.activeActivities.add(activity);
++            this.lithium$onSetActiveActivity(); // Sapling - Lithium: ai.task.launch
+         }
+     }
+ 
+@@ -371,11 +459,13 @@ public class Brain<E extends LivingEntity> {
+                 .computeIfAbsent(activity, key -> Sets.newLinkedHashSet())
+                 .add(behavior);
+         }
++        this.lithium$onBehaviorsAddedOrRemoved(); // Sapling - Lithium: ai.task.launch
+     }
+ 
+     @VisibleForTesting
+     public void removeAllBehaviors() {
+         this.availableBehaviorsByPriority.clear();
++        this.lithium$onBehaviorsAddedOrRemoved(); // Sapling - Lithium: ai.task.launch
+     }
+ 
+     public boolean isActive(final Activity activity) {
+@@ -396,7 +486,16 @@ public class Brain<E extends LivingEntity> {
+     }
+ 
+     private void forgetOutdatedMemories() {
+-        this.memories.values().forEach(MemorySlot::tick);
++        // Sapling start - Lithium: ai.task.memory_changes
++        for (MemorySlot<?> slot : this.memories.values()) {
++            if (slot.canExpire()) {
++                slot.tick();
++                if (!slot.hasValue()) {
++                    this.lithium$onMemoryModified();
++                }
++            }
++        }
++        // Sapling end - Lithium: ai.task.memory_changes
+     }
+ 
+     public void stopAll(final ServerLevel level, final E body) {
+@@ -404,12 +503,33 @@ public class Brain<E extends LivingEntity> {
+ 
+         for (BehaviorControl<? super E> behavior : this.getRunningBehaviors()) {
+             behavior.doStop(level, body, timestamp);
++            // Sapling start - Lithium: ai.task.launch
++            if (this.lithium$runningBehaviors != null) {
++                this.lithium$runningBehaviors.setVisible(behavior, false);
++            }
++            // Sapling end - Lithium: ai.task.launch
+         }
+     }
+ 
+     private void startEachNonRunningBehavior(final ServerLevel level, final E body) {
+         long time = level.getGameTime();
+ 
++        // Sapling start - Lithium: ai.task.launch
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain) {
++            for (BehaviorControl<? super E> behavior : this.lithium$getPossibleBehaviors()) {
++                if (behavior.getStatus() == Behavior.Status.STOPPED) {
++                    behavior.tryStart(level, body, time);
++                    if (this.lithium$runningBehaviors != null && behavior.getStatus() == Behavior.Status.RUNNING) {
++                        this.lithium$runningBehaviors.setVisible(behavior, true);
++                    }
++                }
++            }
++            return;
++        }
++        this.lithium$possibleBehaviors = null;
++        this.lithium$runningBehaviors = null;
++        // Sapling end - Lithium: ai.task.launch
++
+         for (Map<Activity, Set<BehaviorControl<? super E>>> behavioursByActivities : this.availableBehaviorsByPriority.values()) {
+             for (Entry<Activity, Set<BehaviorControl<? super E>>> behavioursForActivity : behavioursByActivities.entrySet()) {
+                 Activity activity = behavioursForActivity.getKey();
+@@ -429,6 +549,11 @@ public class Brain<E extends LivingEntity> {
+ 
+         for (BehaviorControl<? super E> behavior : this.getRunningBehaviors()) {
+             behavior.tickOrStop(level, body, timestamp);
++            // Sapling start - Lithium: ai.task.launch
++            if (this.lithium$runningBehaviors != null && behavior.getStatus() != Behavior.Status.RUNNING) {
++                this.lithium$runningBehaviors.setVisible(behavior, false);
++            }
++            // Sapling end - Lithium: ai.task.launch
+         }
+     }
+ 
+diff --git a/net/minecraft/world/entity/ai/behavior/Behavior.java b/net/minecraft/world/entity/ai/behavior/Behavior.java
+index f78464bcbf82fdc7cbf43c2ee586586b2cdfa552..2b5e6d683cde8326325ec7629ab89f064fd38558 100644
+--- a/net/minecraft/world/entity/ai/behavior/Behavior.java
++++ b/net/minecraft/world/entity/ai/behavior/Behavior.java
+@@ -16,6 +16,11 @@ public abstract class Behavior<E extends LivingEntity> implements BehaviorContro
+     private final int minDuration;
+     private final int maxDuration;
+     private final String configKey; // Paper - configurable behavior tick rate and timings
++    // Sapling start - Lithium: ai.task.memory_changes
++    private net.minecraft.world.entity.ai.@org.jspecify.annotations.Nullable Brain<?> lithium$cachedBrain;
++    private long lithium$cachedMemoryModCount = -1L;
++    private boolean lithium$cachedHasRequiredMemoryState;
++    // Sapling end - Lithium: ai.task.memory_changes
+ 
+     public Behavior(final Map<MemoryModuleType<?>, MemoryStatus> entryCondition) {
+         this(entryCondition, DEFAULT_DURATION);
+@@ -28,7 +33,7 @@ public abstract class Behavior<E extends LivingEntity> implements BehaviorContro
+     public Behavior(final Map<MemoryModuleType<?>, MemoryStatus> entryCondition, final int minDuration, final int maxDuration) {
+         this.minDuration = minDuration;
+         this.maxDuration = maxDuration;
+-        this.entryCondition = entryCondition;
++        this.entryCondition = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>(entryCondition); // Sapling - Lithium: ai.task.memory_changes
+         // Paper start - configurable behavior tick rate and timings
+         String key = this.getClass().getName();
+         int lastSeparator = key.lastIndexOf('.');
+@@ -110,6 +115,27 @@ public abstract class Behavior<E extends LivingEntity> implements BehaviorContro
+     }
+ 
+     protected boolean hasRequiredMemories(final E body) {
++        // Sapling start - Lithium: ai.task.memory_changes
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain) {
++            net.minecraft.world.entity.ai.Brain<?> brain = body.getBrain();
++            long modCount = ((org.leavesmc.leaves.lithium.common.ai.brain.MemoryModificationCounter) brain).lithium$getMemoryValueModCount();
++            if (this.lithium$cachedBrain == brain && this.lithium$cachedMemoryModCount == modCount) {
++                return this.lithium$cachedHasRequiredMemoryState;
++            }
++            this.lithium$cachedBrain = brain;
++            this.lithium$cachedMemoryModCount = modCount;
++            if (this.entryCondition instanceof it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<MemoryModuleType<?>, MemoryStatus> fastMap) {
++                var fastIterator = fastMap.reference2ObjectEntrySet().fastIterator();
++                while (fastIterator.hasNext()) {
++                    var entry = fastIterator.next();
++                    if (!brain.checkMemory(entry.getKey(), entry.getValue())) {
++                        return this.lithium$cachedHasRequiredMemoryState = false;
++                    }
++                }
++                return this.lithium$cachedHasRequiredMemoryState = true;
++            }
++        }
++        // Sapling end - Lithium: ai.task.memory_changes
+         for (Entry<MemoryModuleType<?>, MemoryStatus> entry : this.entryCondition.entrySet()) {
+             MemoryModuleType<?> memoryType = entry.getKey();
+             MemoryStatus requiredStatus = entry.getValue();
+diff --git a/net/minecraft/world/entity/ai/behavior/GateBehavior.java b/net/minecraft/world/entity/ai/behavior/GateBehavior.java
+index 3adfb334068d3722329f91011c41d5e59b1956c9..c1686f36c01d6cbd910ca8f67988a1714b875ac4 100644
+--- a/net/minecraft/world/entity/ai/behavior/GateBehavior.java
++++ b/net/minecraft/world/entity/ai/behavior/GateBehavior.java
+@@ -29,7 +29,7 @@ public class GateBehavior<E extends LivingEntity> implements BehaviorControl<E>
+         final GateBehavior.RunningPolicy runningPolicy,
+         final List<Pair<? extends BehaviorControl<? super E>, Integer>> behaviors
+     ) {
+-        this.entryCondition = entryCondition;
++        this.entryCondition = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>(entryCondition); // Sapling - Lithium: fastutil entryCondition
+         this.exitErasedMemories = exitErasedMemories;
+         this.orderPolicy = orderPolicy;
+         this.runningPolicy = runningPolicy;
+@@ -53,6 +53,20 @@ public class GateBehavior<E extends LivingEntity> implements BehaviorControl<E>
+     }
+ 
+     private boolean hasRequiredMemories(final E body) {
++        // Sapling start - Lithium: allocation-free entryCondition check
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain
++            && this.entryCondition instanceof it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<MemoryModuleType<?>, MemoryStatus> fastMap) {
++            net.minecraft.world.entity.ai.Brain<?> brain = body.getBrain();
++            var fastIterator = fastMap.reference2ObjectEntrySet().fastIterator();
++            while (fastIterator.hasNext()) {
++                var entry = fastIterator.next();
++                if (!brain.checkMemory(entry.getKey(), entry.getValue())) {
++                    return false;
++                }
++            }
++            return true;
++        }
++        // Sapling end - Lithium: allocation-free entryCondition check
+         for (Entry<MemoryModuleType<?>, MemoryStatus> entry : this.entryCondition.entrySet()) {
+             MemoryModuleType<?> memoryType = entry.getKey();
+             MemoryStatus requiredStatus = entry.getValue();
+@@ -78,6 +92,21 @@ public class GateBehavior<E extends LivingEntity> implements BehaviorControl<E>
+ 
+     @Override
+     public final void tickOrStop(final ServerLevel level, final E body, final long timestamp) {
++        // Sapling start - Lithium: replace_streams in tickOrStop
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain) {
++            boolean hasOneTaskRunning = false;
++            for (final BehaviorControl<? super E> behavior : this.behaviors) {
++                if (behavior.getStatus() == Behavior.Status.RUNNING) {
++                    behavior.tickOrStop(level, body, timestamp);
++                    hasOneTaskRunning |= behavior.getStatus() == Behavior.Status.RUNNING;
++                }
++            }
++            if (!hasOneTaskRunning) {
++                this.doStop(level, body, timestamp);
++            }
++            return;
++        }
++        // Sapling end - Lithium: replace_streams in tickOrStop
+         // Paper start - Perf: Remove streams from hot code
+         for (final BehaviorControl<? super E> behavior : this.behaviors) {
+             if (behavior.getStatus() == Behavior.Status.RUNNING) {
+diff --git a/net/minecraft/world/entity/ai/behavior/ShufflingList.java b/net/minecraft/world/entity/ai/behavior/ShufflingList.java
+index 909a44b7897bfcb250f82e0a703606d79ee22f29..09682f78dd7d1dc79dee17fa1b8277a538e1ad9e 100644
+--- a/net/minecraft/world/entity/ai/behavior/ShufflingList.java
++++ b/net/minecraft/world/entity/ai/behavior/ShufflingList.java
+@@ -62,6 +62,22 @@ public class ShufflingList<U> implements Iterable<U> {
+ 
+     @Override
+     public Iterator<U> iterator() {
++        // Sapling start - Lithium: replace_streams direct iterator
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizeBrain) {
++            final Iterator<ShufflingList.WeightedEntry<U>> inner = this.entries.iterator();
++            return new Iterator<>() {
++                @Override
++                public boolean hasNext() {
++                    return inner.hasNext();
++                }
++
++                @Override
++                public U next() {
++                    return inner.next().getData();
++                }
++            };
++        }
++        // Sapling end - Lithium: replace_streams direct iterator
+         return Iterators.transform(this.entries.iterator(), ShufflingList.WeightedEntry::getData);
+     }
+ 
+diff --git a/net/minecraft/world/entity/ai/memory/MemorySlot.java b/net/minecraft/world/entity/ai/memory/MemorySlot.java
+index 88a89b4c72cc99dc89d3f3cc928b2dfda4125759..167d3470ee0365d8c38e514362000ad00e5dd4a5 100644
+--- a/net/minecraft/world/entity/ai/memory/MemorySlot.java
++++ b/net/minecraft/world/entity/ai/memory/MemorySlot.java
+@@ -29,7 +29,7 @@ public class MemorySlot<T> {
+ 
+     public void set(final T value, final long timeToLive) {
+         this.value = value;
+-        this.timeToLive = timeToLive;
++        this.timeToLive = value == null ? Long.MAX_VALUE : timeToLive; // Sapling - Lithium: ai.task.memory_changes
+     }
+ 
+     public void set(final T value) {

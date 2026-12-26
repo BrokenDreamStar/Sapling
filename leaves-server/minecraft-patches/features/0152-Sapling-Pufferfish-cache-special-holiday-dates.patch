@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:23:58 +0800
+Subject: [PATCH] Sapling: Pufferfish cache special holiday dates
+
+Based on spooky/holiday date check caching from:
+As part of: Pufferfish (https://github.com/pufferfish-gg/Pufferfish) & SparklyPaper (https://github.com/SparklyPower/SparklyPaper)
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/net/minecraft/util/SpecialDates.java b/net/minecraft/util/SpecialDates.java
+index a6018d9fba0957fc721cebc9f366767fa04d4950..fc33cce61220de9508e1f168766e3e093f45d3c4 100644
+--- a/net/minecraft/util/SpecialDates.java
++++ b/net/minecraft/util/SpecialDates.java
+@@ -13,15 +13,53 @@ public class SpecialDates {
+     public static final MonthDay CHRISTMAS = MonthDay.of(Month.DECEMBER, 24);
+     public static final MonthDay NEW_YEAR = MonthDay.of(Month.JANUARY, 1);
+ 
++    // Sapling start - Pufferfish: cache special holiday dates
++    private static final long CACHE_TTL_NANOS = 1_000_000_000L;
++    private static volatile CachedDate cachedDate;
++
++    private record CachedDate(long expiresAtNanos, MonthDay day, boolean halloween, boolean extendedChristmas) {
++    }
++
++    private static CachedDate getOrRefreshCache() {
++        final long now = System.nanoTime();
++        CachedDate current = cachedDate;
++        if (current == null || now - current.expiresAtNanos >= 0L) {
++            final MonthDay today = MonthDay.from(ZonedDateTime.now());
++            current = new CachedDate(now + CACHE_TTL_NANOS, today, HALLOWEEN.equals(today), CHRISTMAS_RANGE.contains(today));
++            cachedDate = current;
++        }
++        return current;
++    }
++
++    public static void clearCache() {
++        cachedDate = null;
++    }
++    // Sapling end - Pufferfish: cache special holiday dates
++
+     public static MonthDay dayNow() {
++        // Sapling start - Pufferfish: cache special holiday dates
++        if (org.leavesmc.leaves.LeavesConfig.performance.cacheSpecialDates) {
++            return getOrRefreshCache().day();
++        }
++        // Sapling end - Pufferfish: cache special holiday dates
+         return MonthDay.from(ZonedDateTime.now());
+     }
+ 
+     public static boolean isHalloween() {
++        // Sapling start - Pufferfish: cache special holiday dates
++        if (org.leavesmc.leaves.LeavesConfig.performance.cacheSpecialDates) {
++            return getOrRefreshCache().halloween();
++        }
++        // Sapling end - Pufferfish: cache special holiday dates
+         return HALLOWEEN.equals(dayNow());
+     }
+ 
+     public static boolean isExtendedChristmas() {
++        // Sapling start - Pufferfish: cache special holiday dates
++        if (org.leavesmc.leaves.LeavesConfig.performance.cacheSpecialDates) {
++            return getOrRefreshCache().extendedChristmas();
++        }
++        // Sapling end - Pufferfish: cache special holiday dates
+         return CHRISTMAS_RANGE.contains(dayNow());
+     }
+ }

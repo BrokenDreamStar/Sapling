@@ -827,6 +827,51 @@ public final class LeavesConfig {
 
         @GlobalConfig(value = "equipment-tracking", lock = true)
         public boolean equipmentTracking = false;
+
+        @GlobalConfig("skip-inactive-entity-navigations")
+        public boolean skipInactiveEntityNavigations = true;
+
+        @GlobalConfig("cache-moving-block-shapes")
+        public boolean cacheMovingBlockShapes = true;
+
+        @GlobalConfig("optimize-game-event-dispatch")
+        public boolean optimizeGameEventDispatch = true;
+
+        @GlobalConfig("optimize-pathing")
+        public boolean optimizePathing = true;
+
+        @GlobalConfig("optimize-non-poi-block-search")
+        public boolean optimizeNonPoiBlockSearch = true;
+
+        @GlobalConfig("optimize-brain")
+        public boolean optimizeBrain = true;
+
+        @GlobalConfig("optimize-inside-block-effects")
+        public boolean optimizeInsideBlockEffects = true;
+
+        @GlobalConfig("combine-heightmap-updates")
+        public boolean combineHeightmapUpdates = true;
+
+        @GlobalConfig(value = "optimize-chunk-tick-scheduler", lock = true)
+        public boolean optimizeChunkTickScheduler = true;
+
+        @GlobalConfig("skip-can-see-check-if-empty")
+        public boolean skipCanSeeCheckIfEmpty = true;
+
+        @GlobalConfig("skip-unchanged-movement-check")
+        public boolean skipUnchangedMovementCheck = true;
+
+        @GlobalConfig("skip-fire-spread-check-when-disabled")
+        public boolean skipFireSpreadCheckWhenDisabled = true;
+
+        @GlobalConfig("cache-special-dates")
+        public boolean cacheSpecialDates = true;
+
+        @GlobalConfig("cache-sheep-offspring-color")
+        public boolean cacheSheepOffspringColor = true;
+
+        @GlobalConfig("skip-redundant-map-and-stats-copy")
+        public boolean skipRedundantMapAndStatsCopy = true;
     }
 
     public static ProtocolConfig protocol = new ProtocolConfig();

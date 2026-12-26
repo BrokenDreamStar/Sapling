@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:23:43 +0800
+Subject: [PATCH] Sapling: SparklyPaper skip canSee map lookup when empty
+
+Based on canSee optimization from:
+As part of: SparklyPaper (https://github.com/SparklyPower/SparklyPaper)
+By: MrPowerGamerBR <git@mrpowergamerbr.com>
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+index 5ed7e89e37baf88ee66505e743eefa9cfbb99609..2204882d42c2d1bf1353382197af80b085785267 100644
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -2068,7 +2068,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+ 
+     @Override
+     public boolean canSee(org.bukkit.entity.Entity entity) {
+-        return this.equals(entity) || entity.isVisibleByDefault() ^ this.invertedVisibilityEntities.containsKey(entity.getUniqueId()); // SPIGOT-7312: Can always see self
++        return this.equals(entity) || entity.isVisibleByDefault() ^ ((!org.leavesmc.leaves.LeavesConfig.performance.skipCanSeeCheckIfEmpty || !this.invertedVisibilityEntities.isEmpty()) && this.invertedVisibilityEntities.containsKey(entity.getUniqueId())); // SPIGOT-7312: Can always see self // Sapling - SparklyPaper: skip map lookup when hidden entities map is empty
+     }
+ 
+     public boolean canSeePlayer(UUID uuid) {

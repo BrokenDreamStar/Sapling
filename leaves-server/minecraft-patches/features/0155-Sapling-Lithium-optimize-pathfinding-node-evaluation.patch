@@ -1,0 +1,432 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 21:31:00 +0800
+Subject: [PATCH] Sapling: Lithium optimize pathfinding node evaluation
+
+Port ai.pathing from Lithium (CaffeineMC/lithium, by JellySquid and 2No2Name, licensed under LGPL-3.0).
+Caches static BlockState PathTypes and chunk-section neighbor safety with tag-reload invalidation while preserving Paper's no-chunk-load pathfinding semantics.
+
+diff --git a/net/minecraft/core/MappedRegistry.java b/net/minecraft/core/MappedRegistry.java
+index 6405c8c92795232fd2ac3a4d7e2fb5e460c18d02..8ec79f55ba090085151538327eb2d71acd25a7eb 100644
+--- a/net/minecraft/core/MappedRegistry.java
++++ b/net/minecraft/core/MappedRegistry.java
+@@ -372,6 +372,11 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
+     public void bindTags(final Map<TagKey<T>, List<Holder<T>>> pendingTags) {
+         this.validateWrite();
+         pendingTags.forEach((id, values) -> this.getOrCreateTagForRegistration((TagKey<T>)id).bind((List<Holder<T>>)values));
++        // Sapling start - Lithium: invalidate pathing cache on block/fluid tag bind
++        if (this.key.equals(net.minecraft.core.registries.Registries.BLOCK) || this.key.equals(net.minecraft.core.registries.Registries.FLUID)) {
++            org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.invalidateCache();
++        }
++        // Sapling end - Lithium: invalidate pathing cache on block/fluid tag bind
+     }
+ 
+     private void refreshTagsInHolders() {
+@@ -384,6 +389,11 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
+             }
+         });
+         tagsForElement.forEach(Holder.Reference::bindTags);
++        // Sapling start - Lithium: invalidate pathing cache on block/fluid tag reload
++        if (this.key.equals(net.minecraft.core.registries.Registries.BLOCK) || this.key.equals(net.minecraft.core.registries.Registries.FLUID)) {
++            org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.invalidateCache();
++        }
++        // Sapling end - Lithium: invalidate pathing cache on block/fluid tag reload
+     }
+ 
+     public void bindAllTagsToEmpty() {
+diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
+index ed1d87b5970b2912cc17bdc9644f5c2f6e4b4cea..563b3d2d30cc392eee498908f398a9ebc0e9e475 100644
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -101,7 +101,7 @@ import org.bukkit.craftbukkit.block.data.CraftBlockData;
+ import org.bukkit.entity.SpawnCategory;
+ // CraftBukkit end
+ 
+-public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel, ca.spottedleaf.moonrise.patches.chunk_system.world.ChunkSystemEntityGetter { // Paper - rewrite chunk system // Paper - optimise collisions
++public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel, ca.spottedleaf.moonrise.patches.chunk_system.world.ChunkSystemEntityGetter, org.leavesmc.leaves.lithium.common.world.ChunkView { // Paper - rewrite chunk system // Paper - optimise collisions // Sapling - Lithium: ai.pathing
+     public static final Codec<ResourceKey<Level>> RESOURCE_KEY_CODEC = ResourceKey.codec(Registries.DIMENSION);
+     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
+     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_nether"));
+@@ -187,6 +187,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+         return this.getChunkIfLoaded(chunkX, chunkZ) != null;
+     }
+     // Paper end - Use getChunkIfLoadedImmediately
++
++    // Sapling start - Lithium: ai.pathing
++    @Override
++    public final @Nullable ChunkAccess lithium$getLoadedChunk(final int chunkX, final int chunkZ) {
++        return this.getChunkIfLoadedImmediately(chunkX, chunkZ);
++    }
++    // Sapling end - Lithium: ai.pathing
+     // Paper start - per world ticks per spawn
+     private int getTicksPerSpawn(SpawnCategory spawnCategory) {
+         final int perWorld = this.paperConfig().entities.spawning.ticksPerSpawn.getInt(org.bukkit.craftbukkit.util.CraftSpawnCategory.toNMS(spawnCategory));
+diff --git a/net/minecraft/world/level/PathNavigationRegion.java b/net/minecraft/world/level/PathNavigationRegion.java
+index 24e82cff2bc2908852bcd4f1367b54690a65e2da..855b7e06aea04330f0856e279c3d531ca40b2cf7 100644
+--- a/net/minecraft/world/level/PathNavigationRegion.java
++++ b/net/minecraft/world/level/PathNavigationRegion.java
+@@ -23,13 +23,21 @@ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class PathNavigationRegion implements CollisionGetter {
++public class PathNavigationRegion implements CollisionGetter, org.leavesmc.leaves.lithium.common.world.ChunkView { // Sapling - Lithium: ai.pathing
++    private static final BlockState DEFAULT_BLOCK = Blocks.AIR.defaultBlockState(); // Sapling - Lithium: ai.pathing
+     protected final int centerX;
+     protected final int centerZ;
+     protected final ChunkAccess[][] chunks;
+     protected boolean allEmpty;
+     protected final Level level;
+     private final Supplier<Holder<Biome>> plains;
++    // Sapling start - Lithium: ai.pathing
++    private final @Nullable ChunkAccess[] chunksFlat;
++    private final int xLen;
++    private final int zLen;
++    private final int bottomY;
++    private final int topY;
++    // Sapling end - Lithium: ai.pathing
+ 
+     public PathNavigationRegion(final Level level, final BlockPos start, final BlockPos end) {
+         this.level = level;
+@@ -48,6 +56,17 @@ public class PathNavigationRegion implements CollisionGetter {
+             }
+         }
+ 
++        // Sapling start - Lithium: ai.pathing
++        this.xLen = 1 + xc2 - this.centerX;
++        this.zLen = 1 + zc2 - this.centerZ;
++        this.chunksFlat = new ChunkAccess[this.xLen * this.zLen];
++        for (int x = 0; x < this.xLen; x++) {
++            System.arraycopy(this.chunks[x], 0, this.chunksFlat, x * this.zLen, this.zLen);
++        }
++        this.bottomY = this.getMinY();
++        this.topY = this.getMaxY();
++        // Sapling end - Lithium: ai.pathing
++
+         for (int xc = SectionPos.blockToSectionCoord(start.getX()); xc <= SectionPos.blockToSectionCoord(end.getX()); xc++) {
+             for (int zc = SectionPos.blockToSectionCoord(start.getZ()); zc <= SectionPos.blockToSectionCoord(end.getZ()); zc++) {
+                 ChunkAccess chunk = this.chunks[xc - this.centerX][zc - this.centerZ];
+@@ -75,8 +94,21 @@ public class PathNavigationRegion implements CollisionGetter {
+     }
+ 
+     // Paper start - if loaded util
++    @Override
++    public final @Nullable ChunkAccess lithium$getLoadedChunk(final int x, final int z) {
++        int xx = x - this.centerX;
++        int zz = z - this.centerZ;
++        if (xx >= 0 && xx < this.xLen && zz >= 0 && zz < this.zLen) {
++            return this.chunksFlat[(xx * this.zLen) + zz];
++        }
++        return null;
++    }
++
+     @Nullable
+     private ChunkAccess getChunkIfLoaded(int x, int z) {
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing) {
++            return this.lithium$getLoadedChunk(x, z);
++        }
+         // Based on getChunk(int, int)
+         int xx = x - this.centerX;
+         int zz = z - this.centerZ;
+@@ -90,6 +122,10 @@ public class PathNavigationRegion implements CollisionGetter {
+     @Nullable
+     @Override
+     public final FluidState getFluidIfLoaded(BlockPos pos) {
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing) {
++            BlockState state = this.getBlockStateIfLoaded(pos);
++            return state == null ? null : state.getFluidState();
++        }
+         ChunkAccess chunk = getChunkIfLoaded(pos.getX() >> 4, pos.getZ() >> 4);
+         return chunk == null ? null : chunk.getFluidState(pos);
+     }
+@@ -97,6 +133,22 @@ public class PathNavigationRegion implements CollisionGetter {
+     @Nullable
+     @Override
+     public final BlockState getBlockStateIfLoaded(BlockPos pos) {
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing) {
++            int x = pos.getX();
++            int z = pos.getZ();
++            ChunkAccess chunk = this.lithium$getLoadedChunk(x >> 4, z >> 4);
++            if (chunk == null) {
++                return null;
++            }
++            int y = pos.getY();
++            if (y >= this.bottomY && y <= this.topY) {
++                net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSections()[this.getSectionIndex(y)];
++                if (section != null) {
++                    return section.getBlockState(x & 15, y & 15, z & 15);
++                }
++            }
++            return DEFAULT_BLOCK;
++        }
+         ChunkAccess chunk = getChunkIfLoaded(pos.getX() >> 4, pos.getZ() >> 4);
+         return chunk == null ? null : chunk.getBlockState(pos);
+     }
+@@ -125,6 +177,23 @@ public class PathNavigationRegion implements CollisionGetter {
+ 
+     @Override
+     public BlockState getBlockState(final BlockPos pos) {
++        // Sapling start - Lithium: ai.pathing
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing) {
++            int y = pos.getY();
++            if (y >= this.bottomY && y <= this.topY) {
++                int x = pos.getX();
++                int z = pos.getZ();
++                ChunkAccess chunk = this.lithium$getLoadedChunk(x >> 4, z >> 4);
++                if (chunk != null) {
++                    net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSections()[this.getSectionIndex(y)];
++                    if (section != null) {
++                        return section.getBlockState(x & 15, y & 15, z & 15);
++                    }
++                }
++            }
++            return DEFAULT_BLOCK;
++        }
++        // Sapling end - Lithium: ai.pathing
+         if (this.isOutsideBuildHeight(pos)) {
+             return Blocks.AIR.defaultBlockState();
+         }
+@@ -135,6 +204,11 @@ public class PathNavigationRegion implements CollisionGetter {
+ 
+     @Override
+     public FluidState getFluidState(final BlockPos pos) {
++        // Sapling start - Lithium: ai.pathing
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing) {
++            return this.getBlockState(pos).getFluidState();
++        }
++        // Sapling end - Lithium: ai.pathing
+         if (this.isOutsideBuildHeight(pos)) {
+             return Fluids.EMPTY.defaultFluidState();
+         }
+diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
+index f421060ac40b530c1cc305ca8ac4d7980930c9ad..bb4117368aede7741db5c095f0f9c97c06837dad 100644
+--- a/net/minecraft/world/level/block/state/BlockBehaviour.java
++++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
+@@ -446,7 +446,7 @@ public abstract class BlockBehaviour implements FeatureElement, org.leavesmc.lea
+         return this.properties.destroyTime;
+     }
+ 
+-    public abstract static class BlockStateBase extends StateHolder<Block, BlockState> implements TypedInstance<Block>, ca.spottedleaf.moonrise.patches.starlight.blockstate.StarlightAbstractBlockState, ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState { // Paper - rewrite chunk system // Paper - optimise collisions
++    public abstract static class BlockStateBase extends StateHolder<Block, BlockState> implements TypedInstance<Block>, ca.spottedleaf.moonrise.patches.starlight.blockstate.StarlightAbstractBlockState, ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState, org.leavesmc.leaves.lithium.common.ai.pathing.BlockStatePathingCache { // Paper - rewrite chunk system // Paper - optimise collisions // Sapling - Lithium: ai.pathing
+         private static final Direction[] DIRECTIONS = Direction.values();
+         private static final VoxelShape[] EMPTY_OCCLUSION_SHAPES = Util.make(new VoxelShape[DIRECTIONS.length], s -> Arrays.fill(s, Shapes.empty()));
+         private static final VoxelShape[] FULL_BLOCK_OCCLUSION_SHAPES = Util.make(new VoxelShape[DIRECTIONS.length], s -> Arrays.fill(s, Shapes.block()));
+@@ -604,6 +604,59 @@ public abstract class BlockBehaviour implements FeatureElement, org.leavesmc.lea
+         }
+         // Paper end - Perf: impl cached craft block data, lazy load to fix issue with loading at the wrong time
+ 
++        // Sapling start - Lithium: ai.pathing
++        private int lithium$pathCacheEpoch = 0;
++        private net.minecraft.world.level.pathfinder.@Nullable PathType lithium$pathNodeType = null;
++        private net.minecraft.world.level.pathfinder.@Nullable PathType lithium$pathNodeTypeNeighbor = null;
++
++        private void lithium$initializePathNodeTypeCache(final int epoch) {
++            net.minecraft.world.level.pathfinder.PathType nodeType;
++            net.minecraft.world.level.pathfinder.PathType neighborType;
++            BlockState state = this.asState();
++            org.leavesmc.leaves.lithium.common.world.blockview.SingleBlockBlockView singleBlockView =
++                org.leavesmc.leaves.lithium.common.world.blockview.SingleBlockBlockView.of(state, BlockPos.ZERO);
++            try {
++                nodeType = org.apache.commons.lang3.Validate.notNull(
++                    net.minecraft.world.level.pathfinder.WalkNodeEvaluator.lithium$computeUncachedPathType(singleBlockView, BlockPos.ZERO, state),
++                    "Block has no common path node type!"
++                );
++            } catch (org.leavesmc.leaves.lithium.common.world.blockview.SingleBlockBlockView.SingleBlockViewException | ClassCastException ignored) {
++                nodeType = null;
++            }
++            try {
++                neighborType = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.checkNeighbourBlocks(
++                    new net.minecraft.world.level.pathfinder.PathfindingContext(singleBlockView, null), 1, 1, 1, null
++                );
++                if (neighborType == null) {
++                    neighborType = net.minecraft.world.level.pathfinder.PathType.OPEN;
++                }
++            } catch (org.leavesmc.leaves.lithium.common.world.blockview.SingleBlockBlockView.SingleBlockViewException | NullPointerException | ClassCastException ignored) {
++                neighborType = null;
++            }
++            this.lithium$pathNodeType = nodeType;
++            this.lithium$pathNodeTypeNeighbor = neighborType;
++            this.lithium$pathCacheEpoch = epoch;
++        }
++
++        @Override
++        public net.minecraft.world.level.pathfinder.@Nullable PathType lithium$getPathNodeType() {
++            int epoch = org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getEpoch();
++            if (this.lithium$pathCacheEpoch != epoch) {
++                this.lithium$initializePathNodeTypeCache(epoch);
++            }
++            return this.lithium$pathNodeType;
++        }
++
++        @Override
++        public net.minecraft.world.level.pathfinder.@Nullable PathType lithium$getNeighborPathNodeType() {
++            int epoch = org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getEpoch();
++            if (this.lithium$pathCacheEpoch != epoch) {
++                this.lithium$initializePathNodeTypeCache(epoch);
++            }
++            return this.lithium$pathNodeTypeNeighbor;
++        }
++        // Sapling end - Lithium: ai.pathing
++
+         private boolean calculateSolid() {
+             if (this.owner.properties.forceSolidOn) {
+                 return SolidDebugger.logAndGet(this.typeHolder(), SolidDebugger.Reason.FORCE_SOLID_ON);
+diff --git a/net/minecraft/world/level/chunk/LevelChunkSection.java b/net/minecraft/world/level/chunk/LevelChunkSection.java
+index 4e1359f85d66185c57a27302fd4672cd7e265874..a951e8e7f44bb04a1b781459a339cef2df055c2c 100644
+--- a/net/minecraft/world/level/chunk/LevelChunkSection.java
++++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
+@@ -8,7 +8,7 @@ import net.minecraft.world.level.biome.BiomeResolver;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.material.FluidState;
+ 
+-public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection { // Paper - block counting
++public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection, org.leavesmc.leaves.lithium.common.ai.pathing.SectionPathingCache { // Paper - block counting // Sapling - Lithium: ai.pathing
+     public static final int BIOME_CONTAINER_BITS = 2;
+     short nonEmptyBlockCount; // Paper - package private
+     private short fluidCount;
+@@ -41,6 +41,27 @@ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_
+     }
+     // Paper end - block counting
+ 
++    // Sapling start - Lithium: ai.pathing section neighbor-safety cache
++    private int lithium$safeNeighborEpoch = 0;
++    private byte lithium$safeNeighborState = 0; // 0 = unknown, 1 = safe, -1 = dangerous
++
++    @Override
++    public final boolean lithium$isSafeAsNeighbor() {
++        if (this.hasOnlyAir()) {
++            return true;
++        }
++        int epoch = org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getEpoch();
++        byte cached = this.lithium$safeNeighborState;
++        if (cached != 0 && this.lithium$safeNeighborEpoch == epoch) {
++            return cached > 0;
++        }
++        boolean safe = !org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.isChunkSectionDangerousNeighbor(this);
++        this.lithium$safeNeighborState = safe ? (byte) 1 : (byte) -1;
++        this.lithium$safeNeighborEpoch = epoch;
++        return safe;
++    }
++    // Sapling end - Lithium: ai.pathing section neighbor-safety cache
++
+     private LevelChunkSection(final LevelChunkSection source) {
+         this.nonEmptyBlockCount = source.nonEmptyBlockCount;
+         this.fluidCount = source.fluidCount;
+@@ -93,6 +114,7 @@ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_
+         if (oldState == newState) {
+             return;
+         }
++        this.lithium$safeNeighborState = 0; // Sapling - Lithium: ai.pathing section neighbor-safety cache
+ 
+         if (this.isClient) {
+             if (ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.isSpecialCollidingBlock(newState)) {
+@@ -198,6 +220,7 @@ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_
+         this.tickingFluidCount = (short)0;
+         this.specialCollidingBlocks = (short)0;
+         this.tickingBlocks.clear();
++        this.lithium$safeNeighborState = 0; // Sapling - Lithium: ai.pathing section neighbor-safety cache
+ 
+         if (this.maybeHas((final BlockState state) -> !state.isAir())) {
+             final PalettedContainer.Data<BlockState> data = this.states.data;
+@@ -272,6 +295,7 @@ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_
+         this.biomes = biomes;
+         // Paper start - block counting
+         this.isClient = true;
++        this.lithium$safeNeighborState = 0; // Sapling - Lithium: ai.pathing section neighbor-safety cache
+         // force has special colliding blocks to be true
+         this.specialCollidingBlocks = this.nonEmptyBlockCount != (short)0 && this.maybeHas(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil::isSpecialCollidingBlock) ? CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS : (short)0;
+         // Paper end - block counting
+diff --git a/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java b/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
+index 95985269148e290fed45dd55f5472db9ca8a000b..434c595429b331388467073dfe1283cde9280388 100644
+--- a/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
+@@ -307,7 +307,9 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+         }
+ 
+         if (blockPathType == PathType.WALKABLE || blockPathType == PathType.OPEN) {
+-            blockPathType = checkNeighbourBlocks(context, x, y, z, blockPathType);
++            blockPathType = org.leavesmc.leaves.LeavesConfig.performance.optimizePathing
++                ? org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getNodeTypeFromNeighbors(context, context.lithium$getMutablePos(), x, y, z, blockPathType)
++                : checkNeighbourBlocks(context, x, y, z, blockPathType); // Sapling - Lithium: ai.pathing
+         }
+ 
+         return blockPathType;
+diff --git a/net/minecraft/world/level/pathfinder/PathfindingContext.java b/net/minecraft/world/level/pathfinder/PathfindingContext.java
+index 64e1a34de133beccb90486f247e7e74d6535941f..61f5f699c4300e73cf20675f7555ea6cc12aeed8 100644
+--- a/net/minecraft/world/level/pathfinder/PathfindingContext.java
++++ b/net/minecraft/world/level/pathfinder/PathfindingContext.java
+@@ -13,15 +13,19 @@ public class PathfindingContext {
+     private final BlockPos mobPosition;
+     private final BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+ 
+-    public PathfindingContext(final CollisionGetter level, final Mob mob) {
++    public PathfindingContext(final CollisionGetter level, final @Nullable Mob mob) { // Sapling - Lithium: ai.pathing
+         this.level = level;
+-        if (mob.level() instanceof ServerLevel serverLevel) {
++        if (mob != null && mob.level() instanceof ServerLevel serverLevel) { // Sapling - Lithium: ai.pathing
+             this.cache = serverLevel.getPathTypeCache();
+         } else {
+             this.cache = null;
+         }
+ 
+-        this.mobPosition = mob.blockPosition();
++        this.mobPosition = mob != null ? mob.blockPosition() : null; // Sapling - Lithium: ai.pathing
++    }
++
++    public BlockPos.MutableBlockPos lithium$getMutablePos() { // Sapling - Lithium: ai.pathing
++        return this.mutablePos;
+     }
+ 
+     public PathType getPathTypeFromState(final int x, final int y, final int z) {
+diff --git a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
+index 7beeebdf6ddef8114ff8f56f438776c4daf1aa3e..193ba4b661985c64ba62f5d0a4479bc6049696fa 100644
+--- a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
+@@ -475,18 +475,25 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+                 case POWDER_SNOW -> PathType.ON_TOP_OF_POWDER_SNOW;
+                 case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+                 case TRAPDOOR -> PathType.ON_TOP_OF_TRAPDOOR;
+-                default -> checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
++                default -> org.leavesmc.leaves.LeavesConfig.performance.optimizePathing
++                    ? org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getNodeTypeFromNeighbors(context, context.lithium$getMutablePos(), x, y, z, PathType.WALKABLE)
++                    : checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE); // Sapling - Lithium: ai.pathing
+             };
+         } else {
+             return blockPathType;
+         }
+     }
+ 
+-    public static PathType checkNeighbourBlocks(final PathfindingContext context, final int x, final int y, final int z, final PathType blockPathType) {
++    public static PathType checkNeighbourBlocks(final PathfindingContext context, final int x, final int y, final int z, final @Nullable PathType blockPathType) { // Sapling - Lithium: ai.pathing
+         for (int dx = -1; dx <= 1; dx++) {
+             for (int dy = -1; dy <= 1; dy++) {
+                 for (int dz = -1; dz <= 1; dz++) {
+                     if (dx != 0 || dz != 0) {
++                        // Sapling start - Lithium: ai.pathing single-block neighbor probe
++                        if (blockPathType == null && (dx != -1 || dy != -1 || dz != -1)) {
++                            return null;
++                        }
++                        // Sapling end - Lithium: ai.pathing single-block neighbor probe
+                         PathType pathType = context.getPathTypeFromState(x + dx, y + dy, z + dz);
+                         if (pathType == PathType.DAMAGING) {
+                             return PathType.DAMAGING_IN_NEIGHBOR;
+@@ -518,6 +525,19 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+             return PathType.BLOCKED;
+         }
+         // Paper end
++        // Sapling start - Lithium: ai.pathing
++        if (org.leavesmc.leaves.LeavesConfig.performance.optimizePathing
++            && !(level instanceof org.leavesmc.leaves.lithium.common.world.blockview.SingleBlockBlockView)) {
++            PathType cached = org.leavesmc.leaves.lithium.common.ai.pathing.PathNodeCache.getPathNodeType(blockState);
++            if (cached != null) {
++                return cached;
++            }
++        }
++        return lithium$computeUncachedPathType(level, pos, blockState);
++    }
++
++    public static PathType lithium$computeUncachedPathType(final BlockGetter level, final BlockPos pos, final BlockState blockState) {
++        // Sapling end - Lithium: ai.pathing
+         Block block = blockState.getBlock();
+         if (blockState.isAir()) {
+             return PathType.OPEN;

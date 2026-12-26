@@ -1,0 +1,451 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:01:03 +0800
+Subject: [PATCH] Sapling: extend Lithium sleeping block entities to Sculk and
+ chest boats
+
+This patch is based on the following mixins:
+* "net/caffeinemc/mods/lithium/mixin/world/block_entity_ticking/sleeping/sculk_catalyst/*.java"
+* "net/caffeinemc/mods/lithium/mixin/world/block_entity_ticking/sleeping/sculk_sensor_shrieker/*.java"
+* "net/caffeinemc/mods/lithium/common/block/entity/sleeping_sculk/GameEventListenerWithCallback.java"
+* "net/caffeinemc/mods/lithium/mixin/block/hopper/InventoryAccessors.java"
+By: 2No2Name <2No2Name@web.de>
+As part of: Lithium (https://github.com/CaffeineMC/lithium)
+Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
+
+diff --git a/net/minecraft/server/commands/data/EntityDataAccessor.java b/net/minecraft/server/commands/data/EntityDataAccessor.java
+index 335e52e61606fb1a13f984026ead10446a6f5eac..2c628409b858dfe5ffbcd02a56cdb05535e4fde9 100644
+--- a/net/minecraft/server/commands/data/EntityDataAccessor.java
++++ b/net/minecraft/server/commands/data/EntityDataAccessor.java
+@@ -43,7 +43,21 @@ public class EntityDataAccessor implements DataAccessor {
+         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.entity.problemPath(), LOGGER)) {
+             this.entity.load(TagValueInput.create(reporter, this.entity.registryAccess(), tag));
+             this.entity.setUUID(uuid);
+-            if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity && this.entity instanceof net.minecraft.world.entity.item.ItemEntity itemEntity) itemEntity.levelCallback.onMove(); // Leaves - Lithium Sleeping Block Entity
++            if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity) {
++                if (this.entity instanceof net.minecraft.world.entity.item.ItemEntity itemEntity) {
++                    itemEntity.levelCallback.onMove(); // Leaves - Lithium Sleeping Block Entity
++                } else if (this.entity instanceof net.minecraft.world.entity.vehicle.ContainerEntity && this.entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
++                    // Sapling start - Lithium: wake sleeping hoppers on container entity /data modification
++                    long sectionKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionKey(this.entity);
++                    org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionInventoryEntityTracker tracker = org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionInventoryEntityTracker.containerEntityMovementTrackerMap.get(
++                        new org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionEntityMovementTracker.ChunkSectionIdentifier(sectionKey, serverLevel.uuid)
++                    );
++                    if (tracker != null) {
++                        tracker.notifyAllListeners(serverLevel.getGameTime());
++                    }
++                    // Sapling end - Lithium: wake sleeping hoppers on container entity /data modification
++                }
++            }
+             this.entity.postDataManipulated();
+         }
+     }
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index 841594cd55b9a7d8c11200190b71e1416207de68..ee9d8f90e896601ce6906154fc7972e9d6c9af59 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -3210,6 +3210,27 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             entity.inWorld = true; // CraftBukkit - Mark entity as in world
+             entity.valid = true; // CraftBukkit
+             ServerLevel.this.getChunkSource().addEntity(entity); // Paper - ignore and warn about illegal addEntity calls instead of crashing server
++            // Sapling start - Lithium: notify sleeping hopper trackers when entity enters tracking
++            if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity) {
++                if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
++                    long sectionKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionKey(entity);
++                    org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionItemEntityMovementTracker tracker = org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionItemEntityMovementTracker.itemEntityMovementTrackerMap.get(
++                        new org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionEntityMovementTracker.ChunkSectionIdentifier(sectionKey, ServerLevel.this.uuid)
++                    );
++                    if (tracker != null) {
++                        tracker.notifyAllListeners(ServerLevel.this.getGameTime());
++                    }
++                } else if (entity instanceof net.minecraft.world.entity.vehicle.ContainerEntity) {
++                    long sectionKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionKey(entity);
++                    org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionInventoryEntityTracker tracker = org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionInventoryEntityTracker.containerEntityMovementTrackerMap.get(
++                        new org.leavesmc.leaves.lithium.common.tracking.entity.ChunkSectionEntityMovementTracker.ChunkSectionIdentifier(sectionKey, ServerLevel.this.uuid)
++                    );
++                    if (tracker != null) {
++                        tracker.notifyAllListeners(ServerLevel.this.getGameTime());
++                    }
++                }
++            }
++            // Sapling end - Lithium: notify sleeping hopper trackers when entity enters tracking
+             // Paper start - Entity origin API
+             if (entity.origin == null) {
+                 entity.origin = entity.position();
+diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
+index 58b99596b16e1dd8b0c9bcde5d465c6df52cc28b..3fc4a66c178a05e2201af94f70448f1a34c68606 100644
+--- a/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
++++ b/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
+@@ -29,7 +29,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
+ import net.minecraft.world.phys.Vec3;
+ import org.jspecify.annotations.Nullable;
+ 
+-public abstract class AbstractChestBoat extends AbstractBoat implements HasCustomInventoryScreen, ContainerEntity {
++public abstract class AbstractChestBoat extends AbstractBoat implements HasCustomInventoryScreen, ContainerEntity, org.leavesmc.leaves.lithium.api.inventory.LithiumInventory { // Sapling - Lithium: chest boat hopper inventory optimization
+     private static final int CONTAINER_SIZE = 27;
+     private NonNullList<ItemStack> itemStacks = NonNullList.withSize(27, ItemStack.EMPTY);
+     private @Nullable ResourceKey<LootTable> lootTable;
+@@ -251,4 +251,16 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
+         return this.getBukkitEntity().getLocation();
+     }
+     // CraftBukkit end
++
++    // Sapling start - Lithium: chest boat hopper inventory optimization
++    @Override
++    public NonNullList<ItemStack> getInventoryLithium() {
++        return this.itemStacks;
++    }
++
++    @Override
++    public void setInventoryLithium(final NonNullList<ItemStack> inventory) {
++        this.itemStacks = inventory;
++    }
++    // Sapling end - Lithium: chest boat hopper inventory optimization
+ }
+diff --git a/net/minecraft/world/level/block/CalibratedSculkSensorBlock.java b/net/minecraft/world/level/block/CalibratedSculkSensorBlock.java
+index 37fb609443b418baf72c2207b01b4c5daf7721d7..646fb20468a83556c1cf902b68928703ec31699e 100644
+--- a/net/minecraft/world/level/block/CalibratedSculkSensorBlock.java
++++ b/net/minecraft/world/level/block/CalibratedSculkSensorBlock.java
+@@ -38,7 +38,17 @@ public class CalibratedSculkSensorBlock extends SculkSensorBlock {
+             ? createTickerHelper(
+                 type,
+                 BlockEntityTypes.CALIBRATED_SCULK_SENSOR,
+-                (innerLevel, pos, state, entity) -> VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser())
++                (innerLevel, pos, state, entity) -> {
++                    VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser());
++                    // Sapling start - Lithium: sleeping sculk block entities
++                    if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity) {
++                        VibrationSystem.Data vibrationData = entity.getVibrationData();
++                        if (vibrationData.getCurrentVibration() == null && vibrationData.getSelectionStrategy().chosenCandidate(Long.MAX_VALUE).isEmpty()) {
++                            entity.lithium$startSleeping();
++                        }
++                    }
++                    // Sapling end - Lithium: sleeping sculk block entities
++                }
+             )
+             : null;
+     }
+diff --git a/net/minecraft/world/level/block/SculkSensorBlock.java b/net/minecraft/world/level/block/SculkSensorBlock.java
+index bbb99289219a73d19bb06759f30460705ff9746b..500ec2d4a3641b299b71d338c32376387aa4723f 100644
+--- a/net/minecraft/world/level/block/SculkSensorBlock.java
++++ b/net/minecraft/world/level/block/SculkSensorBlock.java
+@@ -177,7 +177,17 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
+             ? createTickerHelper(
+                 type,
+                 BlockEntityTypes.SCULK_SENSOR,
+-                (innerLevel, pos, state, entity) -> VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser())
++                (innerLevel, pos, state, entity) -> {
++                    VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser());
++                    // Sapling start - Lithium: sleeping sculk block entities
++                    if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity) {
++                        VibrationSystem.Data vibrationData = entity.getVibrationData();
++                        if (vibrationData.getCurrentVibration() == null && vibrationData.getSelectionStrategy().chosenCandidate(Long.MAX_VALUE).isEmpty()) {
++                            entity.lithium$startSleeping();
++                        }
++                    }
++                    // Sapling end - Lithium: sleeping sculk block entities
++                }
+             )
+             : null;
+     }
+diff --git a/net/minecraft/world/level/block/SculkShriekerBlock.java b/net/minecraft/world/level/block/SculkShriekerBlock.java
+index 83d60c530a54f07264e2d160b3cb3983cb9a19a8..a5da5c076da036595e7135e8444b9a8e08e6d2e8 100644
+--- a/net/minecraft/world/level/block/SculkShriekerBlock.java
++++ b/net/minecraft/world/level/block/SculkShriekerBlock.java
+@@ -149,7 +149,17 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
+             ? BaseEntityBlock.createTickerHelper(
+                 type,
+                 BlockEntityTypes.SCULK_SHRIEKER,
+-                (innerLevel, pos, state, entity) -> VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser())
++                (innerLevel, pos, state, entity) -> {
++                    VibrationSystem.Ticker.tick(innerLevel, entity.getVibrationData(), entity.getVibrationUser());
++                    // Sapling start - Lithium: sleeping sculk block entities
++                    if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity) {
++                        VibrationSystem.Data vibrationData = entity.getVibrationData();
++                        if (vibrationData.getCurrentVibration() == null && vibrationData.getSelectionStrategy().chosenCandidate(Long.MAX_VALUE).isEmpty()) {
++                            entity.lithium$startSleeping();
++                        }
++                    }
++                    // Sapling end - Lithium: sleeping sculk block entities
++                }
+             )
+             : null;
+     }
+diff --git a/net/minecraft/world/level/block/SculkSpreader.java b/net/minecraft/world/level/block/SculkSpreader.java
+index 9ac840cdb63e06d012540ef5393a4f7bb70145d1..f32354ffa5776ee9e5218354f13055d6d7cd83bd 100644
+--- a/net/minecraft/world/level/block/SculkSpreader.java
++++ b/net/minecraft/world/level/block/SculkSpreader.java
+@@ -34,7 +34,7 @@ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class SculkSpreader {
++public class SculkSpreader implements org.leavesmc.leaves.lithium.common.block.entity.sleeping_sculk.GameEventListenerWithCallback { // Sapling - Lithium: sleeping sculk block entities
+     public static final int MAX_GROWTH_RATE_RADIUS = 24;
+     public static final int MAX_CHARGE = 1000;
+     public static final float MAX_DECAY_FACTOR = 0.5F;
+@@ -131,7 +131,21 @@ public class SculkSpreader {
+             this.addCursor(new SculkSpreader.ChargeCursor(startPos, currentCharge), true); // Paper - allow firing event for other causes
+             charge -= currentCharge;
+         }
++        // Sapling start - Lithium: sleeping sculk block entities
++        if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity && this.gameEventCallback != null && !this.cursors.isEmpty()) {
++            this.gameEventCallback.run();
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
++    }
++
++    // Sapling start - Lithium: sleeping sculk block entities
++    private @Nullable Runnable gameEventCallback;
++
++    @Override
++    public void lithium$setGameEventCallback(final @Nullable Runnable listener) {
++        this.gameEventCallback = listener;
+     }
++    // Sapling end - Lithium: sleeping sculk block entities
+ 
+     private void addCursor(final SculkSpreader.ChargeCursor cursor, boolean fireEvent) { // Paper - add boolean to conditionally fire SculkBloomEvent
+         if (this.cursors.size() < 32) {
+diff --git a/net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java b/net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
+index 1093407924e9354f4995e2014e1c1a9479640fad..5cc953895a497e89365e6f6676694f99c669425b 100644
+--- a/net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
+@@ -26,12 +26,15 @@ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
+ import net.minecraft.world.phys.Vec3;
+ 
+-public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<SculkCatalystBlockEntity.CatalystListener> {
++public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<SculkCatalystBlockEntity.CatalystListener>, org.leavesmc.leaves.lithium.common.block.entity.SleepingBlockEntity { // Sapling - Lithium: sleeping sculk block entities
+     private final SculkCatalystBlockEntity.CatalystListener catalystListener;
+ 
+     public SculkCatalystBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+         super(BlockEntityTypes.SCULK_CATALYST, worldPosition, blockState);
+         this.catalystListener = new SculkCatalystBlockEntity.CatalystListener(blockState, new BlockPositionSource(worldPosition));
++        // Sapling start - Lithium: sleeping sculk block entities
++        this.catalystListener.getSculkSpreader().lithium$setGameEventCallback(this::wakeUpNow);
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     // Paper start - Fix NPE in SculkBloomEvent world access
+@@ -46,12 +49,22 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
+         org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = pos; // CraftBukkit - SPIGOT-7068: Add source block override, not the most elegant way but better than passing down a BlockPos up to five methods deep.
+         entity.catalystListener.getSculkSpreader().updateCursors(level, pos, level.getRandom(), true);
+         org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = null; // CraftBukkit
++        // Sapling start - Lithium: sleeping sculk block entities
++        if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity && entity.catalystListener.getSculkSpreader().getCursors().isEmpty()) {
++            entity.lithium$startSleeping();
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     @Override
+     protected void loadAdditional(final ValueInput input) {
+         super.loadAdditional(input);
+         this.catalystListener.sculkSpreader.load(input);
++        // Sapling start - Lithium: sleeping sculk block entities
++        if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity && !this.catalystListener.getSculkSpreader().getCursors().isEmpty()) {
++            this.wakeUpNow();
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     @Override
+@@ -131,4 +144,30 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
+             }
+         }
+     }
++
++    // Sapling start - Lithium: sleeping sculk block entities
++    private net.minecraft.world.level.chunk.LevelChunk.@org.jspecify.annotations.Nullable RebindableTickingBlockEntityWrapper tickWrapper = null;
++    private @org.jspecify.annotations.Nullable TickingBlockEntity sleepingTicker = null;
++
++    @Override
++    public net.minecraft.world.level.chunk.LevelChunk.@org.jspecify.annotations.Nullable RebindableTickingBlockEntityWrapper lithium$getTickWrapper() {
++        return this.tickWrapper;
++    }
++
++    @Override
++    public void lithium$setTickWrapper(final net.minecraft.world.level.chunk.LevelChunk.RebindableTickingBlockEntityWrapper tickWrapper) {
++        this.tickWrapper = tickWrapper;
++        this.lithium$setSleepingTicker(null);
++    }
++
++    @Override
++    public @org.jspecify.annotations.Nullable TickingBlockEntity lithium$getSleepingTicker() {
++        return this.sleepingTicker;
++    }
++
++    @Override
++    public void lithium$setSleepingTicker(final @org.jspecify.annotations.Nullable TickingBlockEntity sleepingTicker) {
++        this.sleepingTicker = sleepingTicker;
++    }
++    // Sapling end - Lithium: sleeping sculk block entities
+ }
+diff --git a/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java b/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
+index 2b88743d22b9fcfdf1626081526f6a757dfd3afa..f81d431dc484b5f007b55d714030fc7e3545656a 100644
+--- a/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
+@@ -15,7 +15,7 @@ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class SculkSensorBlockEntity extends BlockEntity implements GameEventListener.Provider<VibrationSystem.Listener>, VibrationSystem {
++public class SculkSensorBlockEntity extends BlockEntity implements GameEventListener.Provider<VibrationSystem.Listener>, VibrationSystem, org.leavesmc.leaves.lithium.common.block.entity.SleepingBlockEntity { // Sapling - Lithium: sleeping sculk block entities
+     private static final int DEFAULT_LAST_VIBRATION_FREQUENCY = 0;
+     private VibrationSystem.Data vibrationData;
+     private final VibrationSystem.Listener vibrationListener;
+@@ -28,6 +28,9 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
+         this.vibrationUser = this.createVibrationUser();
+         this.vibrationData = new VibrationSystem.Data();
+         this.vibrationListener = new VibrationSystem.Listener(this);
++        // Sapling start - Lithium: sleeping sculk block entities
++        this.vibrationListener.lithium$setGameEventCallback(this::wakeUpNow);
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     public SculkSensorBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+@@ -44,6 +47,12 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
+         this.lastVibrationFrequency = input.getIntOr("last_vibration_frequency", 0);
+         this.vibrationData = input.read("listener", VibrationSystem.Data.CODEC).orElseGet(VibrationSystem.Data::new);
+         this.rangeOverride = input.getInt(PAPER_LISTENER_RANGE_NBT_KEY).orElse(null); // Paper start - Configurable sculk sensor listener range
++        // Sapling start - Lithium: sleeping sculk block entities
++        if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity
++            && (this.vibrationData.getCurrentVibration() != null || this.vibrationData.getSelectionStrategy().chosenCandidate(Long.MAX_VALUE).isPresent())) {
++            this.wakeUpNow();
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     protected static final String PAPER_LISTENER_RANGE_NBT_KEY = "Paper.ListenerRange"; // Paper - Configurable sculk sensor listener range
+@@ -148,4 +157,30 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
+             return true;
+         }
+     }
++
++    // Sapling start - Lithium: sleeping sculk block entities
++    private net.minecraft.world.level.chunk.LevelChunk.@Nullable RebindableTickingBlockEntityWrapper tickWrapper = null;
++    private @Nullable TickingBlockEntity sleepingTicker = null;
++
++    @Override
++    public net.minecraft.world.level.chunk.LevelChunk.@Nullable RebindableTickingBlockEntityWrapper lithium$getTickWrapper() {
++        return this.tickWrapper;
++    }
++
++    @Override
++    public void lithium$setTickWrapper(final net.minecraft.world.level.chunk.LevelChunk.RebindableTickingBlockEntityWrapper tickWrapper) {
++        this.tickWrapper = tickWrapper;
++        this.lithium$setSleepingTicker(null);
++    }
++
++    @Override
++    public @Nullable TickingBlockEntity lithium$getSleepingTicker() {
++        return this.sleepingTicker;
++    }
++
++    @Override
++    public void lithium$setSleepingTicker(final @Nullable TickingBlockEntity sleepingTicker) {
++        this.sleepingTicker = sleepingTicker;
++    }
++    // Sapling end - Lithium: sleeping sculk block entities
+ }
+diff --git a/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java b/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
+index 3adfffd3f0a7e6b4867248f6483a36ca9f5f1ee3..34ee6885533a55b54e747dd632e2a9e32931d295 100644
+--- a/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
+@@ -40,7 +40,7 @@ import net.minecraft.world.level.storage.ValueOutput;
+ import net.minecraft.world.phys.Vec3;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class SculkShriekerBlockEntity extends BlockEntity implements GameEventListener.Provider<VibrationSystem.Listener>, VibrationSystem {
++public class SculkShriekerBlockEntity extends BlockEntity implements GameEventListener.Provider<VibrationSystem.Listener>, VibrationSystem, org.leavesmc.leaves.lithium.common.block.entity.SleepingBlockEntity { // Sapling - Lithium: sleeping sculk block entities
+     private static final int WARNING_SOUND_RADIUS = 10;
+     private static final int WARDEN_SPAWN_ATTEMPTS = 20;
+     private static final int WARDEN_SPAWN_RANGE_XZ = 5;
+@@ -61,6 +61,9 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
+ 
+     public SculkShriekerBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+         super(BlockEntityTypes.SCULK_SHRIEKER, worldPosition, blockState);
++        // Sapling start - Lithium: sleeping sculk block entities
++        this.vibrationListener.lithium$setGameEventCallback(this::wakeUpNow);
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     @Override
+@@ -78,6 +81,12 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
+         super.loadAdditional(input);
+         this.warningLevel = input.getIntOr("warning_level", 0);
+         this.vibrationData = input.read("listener", VibrationSystem.Data.CODEC).orElseGet(VibrationSystem.Data::new);
++        // Sapling start - Lithium: sleeping sculk block entities
++        if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity
++            && (this.vibrationData.getCurrentVibration() != null || this.vibrationData.getSelectionStrategy().chosenCandidate(Long.MAX_VALUE).isPresent())) {
++            this.wakeUpNow();
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
+     }
+ 
+     @Override
+@@ -243,4 +252,30 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
+             return true;
+         }
+     }
++
++    // Sapling start - Lithium: sleeping sculk block entities
++    private net.minecraft.world.level.chunk.LevelChunk.@Nullable RebindableTickingBlockEntityWrapper tickWrapper = null;
++    private @Nullable TickingBlockEntity sleepingTicker = null;
++
++    @Override
++    public net.minecraft.world.level.chunk.LevelChunk.@Nullable RebindableTickingBlockEntityWrapper lithium$getTickWrapper() {
++        return this.tickWrapper;
++    }
++
++    @Override
++    public void lithium$setTickWrapper(final net.minecraft.world.level.chunk.LevelChunk.RebindableTickingBlockEntityWrapper tickWrapper) {
++        this.tickWrapper = tickWrapper;
++        this.lithium$setSleepingTicker(null);
++    }
++
++    @Override
++    public @Nullable TickingBlockEntity lithium$getSleepingTicker() {
++        return this.sleepingTicker;
++    }
++
++    @Override
++    public void lithium$setSleepingTicker(final @Nullable TickingBlockEntity sleepingTicker) {
++        this.sleepingTicker = sleepingTicker;
++    }
++    // Sapling end - Lithium: sleeping sculk block entities
+ }
+diff --git a/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java b/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java
+index 7364d6ae99772912bf353f7a004dd26f00fa80ae..2279e3760a3309d6b6b6574bfca020b3824a1390 100644
+--- a/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java
++++ b/net/minecraft/world/level/gameevent/vibrations/VibrationSystem.java
+@@ -190,8 +190,16 @@ public interface VibrationSystem {
+         }
+     }
+ 
+-    class Listener implements GameEventListener {
++    class Listener implements GameEventListener, org.leavesmc.leaves.lithium.common.block.entity.sleeping_sculk.GameEventListenerWithCallback { // Sapling - Lithium: sleeping sculk block entities
+         private final VibrationSystem system;
++        // Sapling start - Lithium: sleeping sculk block entities
++        private @Nullable Runnable gameEventCallback;
++
++        @Override
++        public void lithium$setGameEventCallback(final @Nullable Runnable listener) {
++            this.gameEventCallback = listener;
++        }
++        // Sapling end - Lithium: sleeping sculk block entities
+ 
+         public Listener(final VibrationSystem system) {
+             this.system = system;
+@@ -260,6 +268,11 @@ public interface VibrationSystem {
+             final Vec3 origin,
+             final Vec3 dest
+         ) {
++            // Sapling start - Lithium: sleeping sculk block entities
++            if (org.leavesmc.leaves.LeavesConfig.performance.sleepingBlockEntity && this.gameEventCallback != null) {
++                this.gameEventCallback.run();
++            }
++            // Sapling end - Lithium: sleeping sculk block entities
+             data.selectionStrategy.addCandidate(new VibrationInfo(event, (float)origin.distanceTo(dest), origin, context.sourceEntity()), level.getGameTime());
+         }
+ 

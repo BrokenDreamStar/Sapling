@@ -1,0 +1,71 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 21:35:18 +0800
+Subject: [PATCH] Sapling: Lithium combine heightmap updates on block change
+
+Port world.combined_heightmap_update from Lithium (CaffeineMC/lithium, by 2No2Name, licensed under LGPL-3.0).
+Merges the 4 downward heightmap column scans in LevelChunk#setBlockState into a single pass when the highest block is removed.
+
+diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
+index 5257e662f23eddeb40ce1b59197897923354392e..35c100cf2629ee1496a340fae4dea42a4d282558 100644
+--- a/net/minecraft/world/level/chunk/LevelChunk.java
++++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -404,10 +404,22 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+         }
+ 
+         Block newBlock = state.getBlock(); try { // Leaves start - update suppression crash fix
+-        this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(localX, y, localZ, state);
+-        this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(localX, y, localZ, state);
+-        this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(localX, y, localZ, state);
+-        this.heightmaps.get(Heightmap.Types.WORLD_SURFACE).update(localX, y, localZ, state);
++        // Sapling start - Lithium: world.combined_heightmap_update
++        Heightmap heightmap0 = this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING);
++        Heightmap heightmap1 = this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
++        Heightmap heightmap2 = this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR);
++        Heightmap heightmap3 = this.heightmaps.get(Heightmap.Types.WORLD_SURFACE);
++        if (org.leavesmc.leaves.LeavesConfig.performance.combineHeightmapUpdates) {
++            org.leavesmc.leaves.lithium.common.world.chunk.heightmap.CombinedHeightmapUpdate.updateHeightmaps(
++                heightmap0, heightmap1, heightmap2, heightmap3, this, localX, y, localZ, state
++            );
++        } else {
++            heightmap0.update(localX, y, localZ, state);
++            heightmap1.update(localX, y, localZ, state);
++            heightmap2.update(localX, y, localZ, state);
++            heightmap3.update(localX, y, localZ, state);
++        }
++        // Sapling end - Lithium: world.combined_heightmap_update
+         boolean isEmpty = section.hasOnlyAir();
+         if (wasEmpty != isEmpty) {
+             this.level.getChunkSource().getLightEngine().updateSectionStatus(pos, isEmpty);
+diff --git a/net/minecraft/world/level/levelgen/Heightmap.java b/net/minecraft/world/level/levelgen/Heightmap.java
+index 22990ffcb40304279530462a72c489e8e1207e08..a98110a83c93a147fb2a2044ffe4088d1de874be 100644
+--- a/net/minecraft/world/level/levelgen/Heightmap.java
++++ b/net/minecraft/world/level/levelgen/Heightmap.java
+@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.chunk.ChunkAccess;
+ import org.slf4j.Logger;
+ 
+-public class Heightmap {
++public class Heightmap implements org.leavesmc.leaves.lithium.common.world.chunk.heightmap.HeightmapAccess { // Sapling - Lithium: world.combined_heightmap_update
+     private static final Logger LOGGER = LogUtils.getLogger();
+     private static final Predicate<BlockState> NOT_AIR = input -> !input.isAir();
+     private static final Predicate<BlockState> MATERIAL_MOTION_BLOCKING = state -> state.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP);
+@@ -140,6 +140,18 @@ public class Heightmap {
+         // Paper end - optimise heightmap access
+     }
+ 
++    // Sapling start - Lithium: world.combined_heightmap_update
++    @Override
++    public Predicate<BlockState> lithium$getBlockPredicate() {
++        return this.isOpaque;
++    }
++
++    @Override
++    public void lithium$setHeight(final int x, final int z, final int height) {
++        this.setHeight(x, z, height);
++    }
++    // Sapling end - Lithium: world.combined_heightmap_update
++
+     public void setRawData(final ChunkAccess chunk, final Heightmap.Types type, final long[] data) {
+         long[] rawData = this.data.getRaw();
+         if (rawData.length == data.length) {

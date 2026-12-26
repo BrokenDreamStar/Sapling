@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:23:58 +0800
+Subject: [PATCH] Sapling: Gale cache sheep offspring dye color mix
+
+Adapted from sheep offspring color lookup optimization (preserving vanilla world RNG consumption and invalidating on recipe reloads):
+As part of: Gale (https://github.com/GaleMC/Gale)
+By: Martijn Muijsers <martijnmuijsers@live.nl>
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/net/minecraft/world/item/DyeColor.java b/net/minecraft/world/item/DyeColor.java
+index 8c0d31c26521548353eb6d158966aa70d4eb0f10..aae5d875f9b7c93aa082ba2ba20b2e89bdd692f7 100644
+--- a/net/minecraft/world/item/DyeColor.java
++++ b/net/minecraft/world/item/DyeColor.java
+@@ -132,7 +132,11 @@ public enum DyeColor implements StringRepresentable {
+     }
+ 
+     public static DyeColor getMixedColor(final ServerLevel level, final DyeColor dyeColor1, final DyeColor dyeColor2) {
+-        DyeColor mixedColor = findColorMixInRecipes(level, dyeColor1, dyeColor2);
++        // Sapling start - Gale: cache sheep offspring dye color mix while preserving world RNG calls
++        DyeColor mixedColor = org.leavesmc.leaves.LeavesConfig.performance.cacheSheepOffspringColor
++            ? level.recipeAccess().sapling$getOrComputeSheepColorMix(level, dyeColor1, dyeColor2)
++            : findColorMixInRecipes(level, dyeColor1, dyeColor2);
++        // Sapling end - Gale: cache sheep offspring dye color mix while preserving world RNG calls
+         if (mixedColor != null) {
+             return mixedColor;
+         } else {
+@@ -140,7 +144,7 @@ public enum DyeColor implements StringRepresentable {
+         }
+     }
+ 
+-    private static @Nullable DyeColor findColorMixInRecipes(final ServerLevel level, final DyeColor dyeColor1, final DyeColor dyeColor2) {
++    public static @Nullable DyeColor findColorMixInRecipes(final ServerLevel level, final DyeColor dyeColor1, final DyeColor dyeColor2) { // Sapling - Gale: expose for RecipeManager cache
+         DataComponentLookup<Item> itemComponents = level.registryAccess().lookupOrThrow(Registries.ITEM).componentLookup();
+         Collection<Holder<Item>> dye1Items = itemComponents.findAll(DataComponents.DYE, dyeColor1);
+         if (dye1Items.isEmpty()) {
+diff --git a/net/minecraft/world/item/crafting/RecipeManager.java b/net/minecraft/world/item/crafting/RecipeManager.java
+index d9ac0c84285c96df934d8649ea659ab11925cb9a..e54fc409eba78360e3b827982de2ad4741b68a71 100644
+--- a/net/minecraft/world/item/crafting/RecipeManager.java
++++ b/net/minecraft/world/item/crafting/RecipeManager.java
+@@ -67,8 +67,41 @@ public class RecipeManager implements RecipeAccess {
+     }
+ 
+     private FeatureFlagSet enabledFlags;
++    // Sapling start - Gale: cache sheep offspring dye color mix
++    private net.minecraft.world.item.DyeColor @Nullable [] sapling$sheepColorMixValues;
++    private boolean @Nullable [] sapling$sheepColorMixComputed;
++
++    public void sapling$invalidateSheepColorCache() {
++        this.sapling$sheepColorMixValues = null;
++        this.sapling$sheepColorMixComputed = null;
++    }
++
++    public net.minecraft.world.item.@Nullable DyeColor sapling$getOrComputeSheepColorMix(
++        final ServerLevel level,
++        final net.minecraft.world.item.DyeColor first,
++        final net.minecraft.world.item.DyeColor second
++    ) {
++        final int index = (first.ordinal() << 4) | second.ordinal();
++        boolean[] computed = this.sapling$sheepColorMixComputed;
++        net.minecraft.world.item.DyeColor[] values = this.sapling$sheepColorMixValues;
++        if (computed == null || values == null) {
++            computed = new boolean[256];
++            values = new net.minecraft.world.item.DyeColor[256];
++            this.sapling$sheepColorMixComputed = computed;
++            this.sapling$sheepColorMixValues = values;
++        }
++        if (computed[index]) {
++            return values[index];
++        }
++        final net.minecraft.world.item.DyeColor result = net.minecraft.world.item.DyeColor.findColorMixInRecipes(level, first, second);
++        values[index] = result;
++        computed[index] = true;
++        return result;
++    }
++    // Sapling end - Gale: cache sheep offspring dye color mix
+ 
+     public void finalizeRecipeLoading() {
++        this.sapling$invalidateSheepColorCache(); // Sapling - Gale: invalidate sheep color mix cache on runtime recipe change
+         this.learnableRecipes = this.recipes.values().stream().filter(r -> !r.value().isSpecial()).toList(); // Paper - refresh learnable recipes after runtime recipe changes
+         if (this.enabledFlags != null) {
+             this.finalizeRecipeLoading(this.enabledFlags);
+@@ -78,6 +111,7 @@ public class RecipeManager implements RecipeAccess {
+     }
+ 
+     public void finalizeRecipeLoading(final FeatureFlagSet enabledFlags) {
++        this.sapling$invalidateSheepColorCache(); // Sapling - Gale: invalidate sheep color mix cache on datapack reload
+         this.enabledFlags = enabledFlags;
+         // CraftBukkit end
+         List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> stonecutterRecipes = new ArrayList<>();

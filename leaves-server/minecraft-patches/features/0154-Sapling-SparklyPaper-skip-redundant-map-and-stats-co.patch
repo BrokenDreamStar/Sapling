@@ -1,0 +1,123 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 20:24:30 +0800
+Subject: [PATCH] Sapling: SparklyPaper skip redundant map and stats copies
+
+Based on map dirty-flag reset, ItemFrame#getItem deduplication, and dirty stats copy elimination from:
+As part of: SparklyPaper (https://github.com/SparklyPower/SparklyPaper)
+By: MrPowerGamerBR <git@mrpowergamerbr.com>
+Licensed under: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index 371eaf67b4e2b02133e16c8759071f1dddb807e2..fa0ea3f5a7e5169726eb30c9b7bac8c4ed88032d 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -132,8 +132,16 @@ public class ServerEntity {
+         }
+ 
+         if (!this.trackedPlayers.isEmpty() && this.entity instanceof ItemFrame frame /*&& this.tickCount % 10 == 0*/) { // CraftBukkit - moved tickCount below // Paper - Perf: Only tick item frames if players can see it
+-            this.updateFrameMapViewers(); // Paper - Rework map holder tracking
+-            ItemStack itemStack = frame.getItem();
++            // Sapling start - SparklyPaper: avoid redundant ItemFrame#getItem() lookup
++            ItemStack itemStack;
++            if (org.leavesmc.leaves.LeavesConfig.performance.skipRedundantMapAndStatsCopy) {
++                itemStack = frame.getItem();
++                this.updateFrameMapViewers(itemStack);
++            } else {
++                this.updateFrameMapViewers(); // Paper - Rework map holder tracking
++                itemStack = frame.getItem();
++            }
++            // Sapling end - SparklyPaper: avoid redundant ItemFrame#getItem() lookup
+             final io.papermc.paper.configuration.type.number.IntOr.Disabled mapUpdateInterval = this.level.paperConfig().maps.itemFrameMapUpdateInterval; // Paper - Rework map holder tracking
+             if (mapUpdateInterval.enabled() && this.tickCount % mapUpdateInterval.intValue() == 0 && itemStack.getItem() instanceof MapItem) { // CraftBukkit - Moved this.tickCounter % 10 logic here so item frames do not enter the other blocks // Paper - Rework map holder tracking
+                 MapId id = frame.cachedMapId; // Paper - Perf: Cache map ids on item frames
+@@ -397,9 +405,13 @@ public class ServerEntity {
+     // Paper start - Rework map holder tracking
+     // Players tracking a framed map are holders of that map until they stop tracking the frame or the frame's map changes
+     private void updateFrameMapViewers() {
++        this.updateFrameMapViewers(((ItemFrame) this.entity).getItem()); // Sapling - SparklyPaper: avoid redundant ItemFrame#getItem() lookup
++    }
++
++    private void updateFrameMapViewers(final ItemStack framedItem) { // Sapling - SparklyPaper: avoid redundant ItemFrame#getItem() lookup
+         final ItemFrame frame = (ItemFrame) this.entity;
+         // only maps are ticked by the frame, so only subscribe viewers to those
+-        final MapId mapId = frame.getItem().getItem() instanceof MapItem ? frame.cachedMapId : null;
++        final MapId mapId = framedItem.getItem() instanceof MapItem ? frame.cachedMapId : null;
+         if (java.util.Objects.equals(mapId, this.viewedMapId)) {
+             return;
+         }
+diff --git a/net/minecraft/stats/ServerStatsCounter.java b/net/minecraft/stats/ServerStatsCounter.java
+index f5beb001b938072e78c0ead7e0ad0499784ed1cf..8019b2450f2c91ad5e3e156df144e58e1254930e 100644
+--- a/net/minecraft/stats/ServerStatsCounter.java
++++ b/net/minecraft/stats/ServerStatsCounter.java
+@@ -138,11 +138,26 @@ public class ServerStatsCounter extends StatsCounter {
+     }
+ 
+     public void sendStats(final ServerPlayer player) {
+-        Object2IntMap<Stat<?>> statsToSend = new Object2IntOpenHashMap<>();
++        // Sapling start - SparklyPaper: skip intermediate dirty stats set copy
++        Object2IntMap<Stat<?>> statsToSend;
++        if (org.leavesmc.leaves.LeavesConfig.performance.skipRedundantMapAndStatsCopy) {
++            if (this.dirty.isEmpty()) {
++                statsToSend = it.unimi.dsi.fastutil.objects.Object2IntMaps.emptyMap();
++            } else {
++                statsToSend = new Object2IntOpenHashMap<>(this.dirty.size());
++                for (Stat<?> stat : this.dirty) {
++                    statsToSend.put(stat, this.getValue(stat));
++                }
++                this.dirty.clear();
++            }
++        } else {
++            statsToSend = new Object2IntOpenHashMap<>();
+ 
+-        for (Stat<?> stat : this.getDirty()) {
+-            statsToSend.put(stat, this.getValue(stat));
++            for (Stat<?> stat : this.getDirty()) {
++                statsToSend.put(stat, this.getValue(stat));
++            }
+         }
++        // Sapling end - SparklyPaper: skip intermediate dirty stats set copy
+ 
+         player.connection.send(new ClientboundAwardStatsPacket(statsToSend));
+     }
+diff --git a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
+index 0361521b51191fcc6b74a334bd3b7b1a309b89fd..93f5aed0879037cf220f80df74282db41561ffc2 100644
+--- a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
++++ b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
+@@ -593,8 +593,12 @@ public class MapItemSavedData extends SavedData {
+ 
+     public void removedFromFrame(final BlockPos pos, final int entityID) {
+         this.removeDecoration(getFrameKey(entityID));
+-        this.frameMarkers.remove(MapFrame.frameId(pos));
+-        this.setDirty();
++        // Sapling start - SparklyPaper: only mark map dirty if a frame marker was actually removed
++        boolean removed = this.frameMarkers.remove(MapFrame.frameId(pos)) != null;
++        if (removed || !org.leavesmc.leaves.LeavesConfig.performance.skipRedundantMapAndStatsCopy) {
++            this.setDirty();
++        }
++        // Sapling end - SparklyPaper: only mark map dirty if a frame marker was actually removed
+     }
+ 
+     public boolean updateColor(final int x, final int y, final byte newColor) {
+diff --git a/net/minecraft/world/level/storage/SavedDataStorage.java b/net/minecraft/world/level/storage/SavedDataStorage.java
+index 1398fbba5101ee0a601a603ccd4c3e0dd4fef099..34309ea1bd8f5961e42e14362fe53a6ccdc18458 100644
+--- a/net/minecraft/world/level/storage/SavedDataStorage.java
++++ b/net/minecraft/world/level/storage/SavedDataStorage.java
+@@ -89,10 +89,16 @@ public class SavedDataStorage implements AutoCloseable {
+             if (Files.exists(file)) {
+                 CompoundTag tag = this.readTagFromDisk(file, type.dataFixType(), SharedConstants.getCurrentVersion().dataVersion().version());
+                 RegistryOps<Tag> ops = this.registries.createSerializationContext(NbtOps.INSTANCE);
+-                return type.codec()
++                T savedData = type.codec()
+                     .parse(ops, tag.get("data"))
+                     .resultOrPartial(error -> LOGGER.error("Failed to parse saved data for '{}': {}", type, error))
+                     .orElse(null);
++                // Sapling start - SparklyPaper: reset dirty flag after loading SavedData from disk
++                if (savedData != null && org.leavesmc.leaves.LeavesConfig.performance.skipRedundantMapAndStatsCopy) {
++                    savedData.setDirty(false);
++                }
++                // Sapling end - SparklyPaper: reset dirty flag after loading SavedData from disk
++                return savedData;
+             }
+         } catch (Exception e) {
+             LOGGER.error("Error loading saved data: {}", type, e);

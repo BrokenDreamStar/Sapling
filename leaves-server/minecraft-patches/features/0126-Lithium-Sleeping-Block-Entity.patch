@@ -1428,7 +1428,7 @@ index c669d0ad531fc43bb7799bd011ed73ccf7b6244a..80614ca6a6207278bc91b7f5a402bb08
 +    // Leaves end - Lithium Sleeping Block Entity
  }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356cf833508 100644
+index 2fd939906179c412461599b4875605181130c31b..00860b1c5a11bee62dc287f24521c990bff7fdc8 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -27,8 +27,29 @@ import net.minecraft.world.level.storage.ValueInput;
@@ -1494,7 +1494,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
                  return true;
              }
          }
-@@ -423,6 +454,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -446,6 +477,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      private static void applyCooldown(final Hopper hopper) {
          if (hopper instanceof HopperBlockEntity blockEntity && blockEntity.getLevel() != null) {
              blockEntity.setCooldown(blockEntity.getLevel().spigotConfig.hopperTransfer);
@@ -1502,7 +1502,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
          }
      }
  
-@@ -473,12 +505,20 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -496,12 +528,20 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
              }
          }
          // Leaves end - hopper counter
@@ -1524,7 +1524,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
          if (isFullContainer(container, direction)) {
              return false;
          }
-@@ -585,10 +625,18 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -608,10 +648,18 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      public static boolean suckInItems(final Level level, final Hopper hopper) {
          BlockPos blockPos = BlockPos.containing(hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
          BlockState blockState = level.getBlockState(blockPos);
@@ -1544,7 +1544,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
              final long disallowedSlots = callPrepareTransferEvent(level, container, hopper, false); // Paper - Add PrepareHopperTransferEvent
  
              for (int slot : getSlots(container, direction)) {
-@@ -604,7 +652,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -627,7 +675,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
                  && (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldHopperSuckInBehavior && blockState.isCollisionShapeFullBlock(level, blockPos))
                  && !blockState.is(BlockTags.DOES_NOT_BLOCK_HOPPERS); // Leaves - oldHopperSuckInBehavior
              if (!isBlocked) {
@@ -1553,7 +1553,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
                      if (addItem(hopper, entity)) {
                          return true;
                      }
-@@ -727,7 +775,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -750,7 +798,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
  
      // CraftBukkit start
      private static @Nullable Container runHopperInventorySearchEvent(
@@ -1562,7 +1562,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
          org.bukkit.craftbukkit.block.CraftBlock hopper,
          org.bukkit.craftbukkit.block.CraftBlock searchLocation,
          org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType containerType
-@@ -853,6 +901,19 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -876,6 +924,19 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      }
  
      public void setCooldown(final int time) {
@@ -1582,7 +1582,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
          this.cooldownTime = time;
      }
  
-@@ -872,6 +933,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -895,6 +956,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      @Override
      protected void setItems(final NonNullList<ItemStack> items) {
          this.items = items;
@@ -1590,7 +1590,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
      }
  
      public static void entityInside(final Level level, final BlockPos pos, final BlockState blockState, final Entity entity, final HopperBlockEntity hopper) {
-@@ -886,4 +948,773 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -909,4 +971,804 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      protected AbstractContainerMenu createMenu(final int containerId, final Inventory inventory) {
          return new HopperMenu(containerId, inventory, this);
      }
@@ -1638,7 +1638,11 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +    private boolean shouldCheckSleep;
 +
 +    private void checkSleepingConditions() {
-+        if (this.cooldownTime > 0 || this.getLevel() == null || skipNextSleepCheckAfterCooldown) {
++        if (this.cooldownTime > 0 || this.getLevel() == null) {
++            return;
++        }
++        if (this.skipNextSleepCheckAfterCooldown) {
++            this.skipNextSleepCheckAfterCooldown = false;
 +            return;
 +        }
 +        if (isSleeping()) {
@@ -1670,6 +1674,9 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +                    return;
 +                }
 +            } else if (this.extractionMode == HopperCachingState.BlockInventory.NO_BLOCK_INVENTORY) {
++                if (org.bukkit.event.inventory.HopperInventorySearchEvent.getHandlerList().getRegisteredListeners().length > 0) {
++                    return;
++                }
 +                BlockState hopperState = this.getBlockState();
 +                listenToExtractEntities = true;
 +
@@ -1691,6 +1698,9 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +                    return;
 +                }
 +            } else if (this.insertionMode == HopperCachingState.BlockInventory.NO_BLOCK_INVENTORY) {
++                if (org.bukkit.event.inventory.HopperInventorySearchEvent.getHandlerList().getRegisteredListeners().length > 0) {
++                    return;
++                }
 +                BlockState hopperState = this.getBlockState();
 +                listenToInsertEntities = true;
 +            } else {
@@ -2222,7 +2232,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +    }
 +
 +    private static @Nullable Boolean lithiumInsert(Level world, BlockPos pos, HopperBlockEntity hopperBlockEntity, @Nullable Container insertInventory) {
-+        if (insertInventory == null || hopperBlockEntity instanceof net.minecraft.world.WorldlyContainer) {
++        if (insertInventory == null || hopperBlockEntity instanceof net.minecraft.world.WorldlyContainer || world.spigotConfig.hopperAmount > 1) {
 +            //call the vanilla code to allow other mods inject features
 +            //e.g. carpet mod allows hoppers to insert items into wool blocks
 +            return null;
@@ -2257,22 +2267,32 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +                ItemStack transferStack = hopperStackList.get(i);
 +                if (!transferStack.isEmpty()) {
 +                    ItemStack origItemStack = transferStack;
-+                    if (!skipPushModeEventFire && canTakeItemFromContainer(insertInventory, hopperBlockEntity, transferStack, i, Direction.DOWN)) {
-+                        transferStack = callPushMoveEvent(insertInventory, transferStack.copyWithCount(1), hopperBlockEntity);
++                    boolean replacedByPlugin = false;
++                    if (!skipPushModeEventFire) {
++                        final ItemStack previewStack = transferStack.copyWithCount(1);
++                        transferStack = callPushMoveEvent(insertInventory, previewStack, hopperBlockEntity);
 +                        if (transferStack == null) { // cancelled
-+                            break;
++                            hopperBlockEntity.shouldCheckSleep = false;
++                            return false;
 +                        }
++                        replacedByPlugin = transferStack != previewStack;
 +                    }
-+                    boolean transferSuccess = HopperHelper.tryMoveSingleItem(insertInventory, transferStack, fromDirection);
++                    final boolean transferSuccess;
++                    if (replacedByPlugin) {
++                        final int eventItemCount = transferStack.getCount();
++                        transferSuccess = eventItemCount == 0 || addItem(hopperBlockEntity, insertInventory, transferStack, fromDirection).getCount() != eventItemCount;
++                    } else {
++                        transferSuccess = HopperHelper.tryMoveSingleItem(insertInventory, transferStack, fromDirection);
++                    }
 +                    if (transferSuccess) {
 +                        if (transferStack != origItemStack) {
 +                            origItemStack.shrink(1);
 +                        }
 +                        if (insertInventoryWasEmptyHopperNotDisabled) {
 +                            HopperBlockEntity receivingHopper = (HopperBlockEntity) insertInventory;
-+                            int k = 8;
++                            int k = world.spigotConfig.hopperTransfer;
 +                            if (receivingHopper.tickedGameTime >= hopperBlockEntity.tickedGameTime) {
-+                                k = 7;
++                                k--;
 +                            }
 +                            receivingHopper.setCooldown(k);
 +                        }
@@ -2297,7 +2317,7 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +    }
 +
 +    private static @Nullable Boolean lithiumExtract(Level world, Hopper to, Container from) {
-+        if (!(to instanceof HopperBlockEntity hopperBlockEntity)) {
++        if (!(to instanceof HopperBlockEntity hopperBlockEntity) || world.spigotConfig.hopperAmount > 1) {
 +            return null; //optimizations not implemented for hopper minecarts
 +        }
 +
@@ -2326,16 +2346,27 @@ index 7648e889bb9fcf69cffb1007904fdac95492c28f..e82fd52193745341bd1ee51931e47356
 +            if (isSlotDisallowed(disallowedSlots, fromSlot)) continue;
 +            ItemStack itemStack = fromStackList.get(fromSlot);
 +            if (!itemStack.isEmpty() && canTakeItemFromContainer(to, from, itemStack, fromSlot, Direction.DOWN)) {
++                ItemStack eventItem = null;
++                boolean replacedByPlugin = false;
 +                if (!skipPullModeEventFire) {
-+                    itemStack = callPullMoveEvent(to, from, itemStack.copyWithCount(1));
-+                    if (itemStack == null) { // cancelled
++                    final ItemStack previewStack = itemStack.copyWithCount(1);
++                    eventItem = callPullMoveEvent(to, from, previewStack);
++                    if (eventItem == null) { // cancelled
++                        hopperBlockEntity.shouldCheckSleep = false;
 +                        return true;
 +                    }
++                    replacedByPlugin = eventItem != previewStack;
 +                }
 +                //calling removeStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
 +                ItemStack takenItem = from.removeItem(fromSlot, 1);
 +                assert !takenItem.isEmpty();
-+                boolean transferSuccess = HopperHelper.tryMoveSingleItem(to, takenItem, null);
++                final boolean transferSuccess;
++                if (replacedByPlugin) {
++                    final int eventItemCount = eventItem.getCount();
++                    transferSuccess = eventItemCount == 0 || addItem(from, to, eventItem, null).getCount() != eventItemCount;
++                } else {
++                    transferSuccess = HopperHelper.tryMoveSingleItem(to, takenItem, null);
++                }
 +                if (transferSuccess) {
 +                    to.setChanged();
 +                    from.setChanged();

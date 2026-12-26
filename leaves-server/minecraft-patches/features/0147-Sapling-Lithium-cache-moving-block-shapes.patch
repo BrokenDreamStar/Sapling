@@ -1,0 +1,160 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 19:58:19 +0800
+Subject: [PATCH] Sapling: Lithium cache moving block shapes
+
+This patch is based on the following mixins:
+* "net/caffeinemc/mods/lithium/mixin/block/moving_block_shapes/*.java"
+* "net/caffeinemc/mods/lithium/common/shapes/OffsetVoxelShapeCache.java"
+By: 2No2Name <2No2Name@web.de>
+As part of: Lithium (https://github.com/CaffeineMC/lithium)
+Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
+
+diff --git a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
+index e8dd3f5993a0d542bc8ce67afed48b041c02d86b..50695b8befc31d8219d54f3a4c57e4d9c8d56300 100644
+--- a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
++++ b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
+@@ -376,12 +376,85 @@ public class PistonMovingBlockEntity extends BlockEntity {
+         }
+ 
+         float extendedProgress = this.getExtendedProgress(this.progress);
++        // Sapling start - Lithium: cache moving block shapes
++        if (org.leavesmc.leaves.LeavesConfig.performance.cacheMovingBlockShapes) {
++            float absOffset = Math.abs(extendedProgress);
++            if (absOffset == 0.0F || absOffset == 0.5F || absOffset == 1.0F) {
++                if (this.extending || !this.isSourcePiston || !(this.movedState.getBlock() instanceof PistonBaseBlock)) {
++                    VoxelShape blockShape = blockState.getCollisionShape(level, pos);
++                    return lithium$getOffsetAndSimplified(blockShape, absOffset, extendedProgress < 0.0F ? this.direction.getOpposite() : this.direction);
++                } else if (extendedProgress >= 0.0F) {
++                    return lithium$getPistonBaseWithMovingHeadShapes()[lithium$getIndexForMergedShape(extendedProgress, this.direction)];
++                }
++            }
++        }
++        // Sapling end - Lithium: cache moving block shapes
+         double dx = this.direction.getStepX() * extendedProgress;
+         double dy = this.direction.getStepY() * extendedProgress;
+         double dz = this.direction.getStepZ() * extendedProgress;
+         return Shapes.or(pistonHeadShape, blockState.getCollisionShape(level, pos).move(dx, dy, dz));
+     }
+ 
++    // Sapling start - Lithium: cache moving block shapes
++    private static volatile VoxelShape @org.jspecify.annotations.Nullable [] pistonBaseWithMovingHeadShapes;
++
++    private static VoxelShape[] lithium$getPistonBaseWithMovingHeadShapes() {
++        VoxelShape[] shapes = pistonBaseWithMovingHeadShapes;
++        if (shapes == null) {
++            pistonBaseWithMovingHeadShapes = shapes = lithium$precomputePistonBaseWithMovingHeadShapes();
++        }
++        return shapes;
++    }
++
++    private static VoxelShape lithium$getOffsetAndSimplified(final VoxelShape blockShape, final float offset, final Direction direction) {
++        VoxelShape offsetSimplifiedShape = ((org.leavesmc.leaves.lithium.common.shapes.OffsetVoxelShapeCache) blockShape).lithium$getOffsetSimplifiedShape(offset, direction);
++        if (offsetSimplifiedShape == null) {
++            offsetSimplifiedShape = blockShape.move(
++                direction.getStepX() * offset,
++                direction.getStepY() * offset,
++                direction.getStepZ() * offset
++            ).optimize();
++            ((org.leavesmc.leaves.lithium.common.shapes.OffsetVoxelShapeCache) blockShape).lithium$setShape(offset, direction, offsetSimplifiedShape);
++        }
++        return offsetSimplifiedShape;
++    }
++
++    private static VoxelShape[] lithium$precomputePistonBaseWithMovingHeadShapes() {
++        float[] offsets = {0.0F, 0.5F, 1.0F};
++        Direction[] directions = Direction.values();
++        VoxelShape[] mergedShapes = new VoxelShape[offsets.length * directions.length];
++
++        for (Direction facing : directions) {
++            VoxelShape baseShape = Blocks.PISTON.defaultBlockState()
++                .setValue(PistonBaseBlock.EXTENDED, true)
++                .setValue(PistonBaseBlock.FACING, facing)
++                .getCollisionShape(null, null);
++            for (float offset : offsets) {
++                boolean isShort = offset < 0.25F;
++                VoxelShape headShape = Blocks.PISTON_HEAD.defaultBlockState()
++                    .setValue(PistonHeadBlock.FACING, facing)
++                    .setValue(PistonHeadBlock.SHORT, isShort)
++                    .getCollisionShape(null, null);
++                VoxelShape offsetHead = headShape.move(
++                    facing.getStepX() * offset,
++                    facing.getStepY() * offset,
++                    facing.getStepZ() * offset
++                );
++                mergedShapes[lithium$getIndexForMergedShape(offset, facing)] = Shapes.or(baseShape, offsetHead);
++            }
++        }
++
++        return mergedShapes;
++    }
++
++    private static int lithium$getIndexForMergedShape(final float offset, final Direction direction) {
++        if (offset != 0.0F && offset != 0.5F && offset != 1.0F) {
++            return -1;
++        }
++        return (int) (2 * offset) + (3 * direction.get3DDataValue());
++    }
++    // Sapling end - Lithium: cache moving block shapes
++
+     public long getLastTicked() {
+         return this.lastTicked;
+     }
+diff --git a/net/minecraft/world/phys/shapes/VoxelShape.java b/net/minecraft/world/phys/shapes/VoxelShape.java
+index cbf479b7337a78b9980926b8ba984c4546bf9c3d..f43b3f2876cd292e310fac66abddf7ed43e53e78 100644
+--- a/net/minecraft/world/phys/shapes/VoxelShape.java
++++ b/net/minecraft/world/phys/shapes/VoxelShape.java
+@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
+ import org.apache.commons.lang3.mutable.MutableObject;
+ import org.jspecify.annotations.Nullable;
+ 
+-public abstract class VoxelShape implements ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape { // Paper - optimise collisions
++public abstract class VoxelShape implements ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape, org.leavesmc.leaves.lithium.common.shapes.OffsetVoxelShapeCache { // Paper - optimise collisions // Sapling - Lithium: cache moving block shapes
+     public final DiscreteVoxelShape shape; // Paper - optimise collisions - public
+     private @Nullable VoxelShape @Nullable [] faces;
+ 
+@@ -965,4 +965,44 @@ public abstract class VoxelShape implements ca.spottedleaf.moonrise.patches.coll
+     public String toString() {
+         return this.isEmpty() ? "EMPTY" : "VoxelShape[" + this.bounds() + "]";
+     }
++
++    // Sapling start - Lithium: cache moving block shapes
++    private volatile VoxelShape @Nullable [] offsetAndSimplified;
++
++    @Override
++    public synchronized void lithium$setShape(final float offset, final Direction direction, final VoxelShape offsetShape) {
++        if (offsetShape == null) {
++            throw new IllegalArgumentException("offsetShape must not be null!");
++        }
++        int index = getIndexForOffsetSimplifiedShapes(offset, direction);
++        VoxelShape[] offsetAndSimplifiedShapes = this.offsetAndSimplified;
++        if (offsetAndSimplifiedShapes == null) {
++            offsetAndSimplifiedShapes = new VoxelShape[1 + 2 * 6];
++        } else {
++            offsetAndSimplifiedShapes = offsetAndSimplifiedShapes.clone();
++        }
++        offsetAndSimplifiedShapes[index] = offsetShape;
++        this.offsetAndSimplified = offsetAndSimplifiedShapes;
++    }
++
++    @Override
++    public @Nullable VoxelShape lithium$getOffsetSimplifiedShape(final float offset, final Direction direction) {
++        VoxelShape[] offsetAndSimplifiedShapes = this.offsetAndSimplified;
++        if (offsetAndSimplifiedShapes == null) {
++            return null;
++        }
++        int index = getIndexForOffsetSimplifiedShapes(offset, direction);
++        return offsetAndSimplifiedShapes[index];
++    }
++
++    private static int getIndexForOffsetSimplifiedShapes(final float offset, final Direction direction) {
++        if (offset != 0.0F && offset != 0.5F && offset != 1.0F) {
++            throw new IllegalArgumentException("offset must be one of {0f, 0.5f, 1f}");
++        }
++        if (offset == 0.0F) {
++            return 0;
++        }
++        return (int) (2 * offset) + 2 * direction.get3DDataValue();
++    }
++    // Sapling end - Lithium: cache moving block shapes
+ }

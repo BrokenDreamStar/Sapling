@@ -30,7 +30,7 @@ public abstract class ChunkSectionEntityMovementTracker {
     }
 
     public boolean isUnchangedSince(long lastCheckedTime) {
-        return this.lastChangeTime <= lastCheckedTime;
+        return lastCheckedTime > this.lastChangeTime; // Sapling - fix same-tick entity movement/spawn race (match upstream Lithium)
     }
 
     public static boolean isUnchangedSince(long lastCheckedTime, @NotNull List<? extends ChunkSectionEntityMovementTracker> trackers) {

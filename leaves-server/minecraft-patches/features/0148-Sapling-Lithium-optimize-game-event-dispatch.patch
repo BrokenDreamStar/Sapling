@@ -1,0 +1,243 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 19:59:37 +0800
+Subject: [PATCH] Sapling: Lithium optimize game event dispatch
+
+This patch is based on the following mixins:
+* "net/caffeinemc/mods/lithium/mixin/world/game_events/dispatch/*.java"
+* "net/caffeinemc/mods/lithium/common/world/GameEventDispatcherStorage.java"
+By: 2No2Name <2No2Name@web.de>
+As part of: Lithium (https://github.com/CaffeineMC/lithium)
+Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
+
+diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
+index ef53d4d17222a882dd3d33575096c864a0a00a06..0a78b9a99d30214e93076c86ac21180c0278205a 100644
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -88,8 +88,10 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+         final long key = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+         if (chunk == null) {
+             this.fullChunks.remove(key);
++            this.level.lithium$gameEventDispatchers.removeChunk(key); // Sapling - Lithium: optimize game event dispatch
+         } else {
+             this.fullChunks.put(key, chunk);
++            this.level.lithium$gameEventDispatchers.addChunk(key, chunk.lithium$getGameEventListenerRegistrySections()); // Sapling - Lithium: optimize game event dispatch
+         }
+     }
+ 
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index 5b242bfd79ccc4d9d422527c3e838d44ac990346..841594cd55b9a7d8c11200190b71e1416207de68 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -211,6 +211,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+     private final PathTypeCache pathTypesByPosCache = new PathTypeCache();
+     private final Set<Mob> navigatingMobs = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Sapling - Lithium: skip inactive entity navigations
+     private final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<PathNavigation> activeNavigations = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Sapling - Lithium: skip inactive entity navigations
++    public final org.leavesmc.leaves.lithium.common.world.GameEventDispatcherStorage lithium$gameEventDispatchers = new org.leavesmc.leaves.lithium.common.world.GameEventDispatcherStorage(); // Sapling - Lithium: optimize game event dispatch
+     private volatile boolean isUpdatingNavigations;
+     protected final Raids raids;
+     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
+diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
+index 9bf8e7694d4435da398b09778da6a513e0e22b56..5257e662f23eddeb40ce1b59197897923354392e 100644
+--- a/net/minecraft/world/level/chunk/LevelChunk.java
++++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -89,7 +89,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+     private final ServerLevel level; // CraftBukkit - type
+     private @Nullable Supplier<FullChunkStatus> fullStatus;
+     private LevelChunk.@Nullable PostLoadProcessor postLoad;
+-    private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
++    private @Nullable Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections; // Sapling - Lithium: optimize game event dispatch
+     private final LevelChunkTicks<Block> blockTicks;
+     private final LevelChunkTicks<Fluid> fluidTicks;
+     private LevelChunk.UnsavedListener unsavedListener = chunkPos -> {};
+@@ -157,7 +157,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+     ) {
+         super(pos, upgradeData, level, PalettedContainerFactory.create(net.minecraft.server.MinecraftServer.getServer().registryAccess()), inhabitedTime, sections, blendingData); // Paper - Anti-Xray - The world isn't ready yet, use server singleton for registry
+         this.level = (ServerLevel) level; // CraftBukkit - type
+-        this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap<>();
++        this.gameEventListenerRegistrySections = null; // Sapling - Lithium: optimize game event dispatch
+ 
+         for (Heightmap.Types type : Heightmap.Types.values()) {
+             if (ChunkStatus.FULL.heightmapsAfter().contains(type)) {
+@@ -267,12 +267,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+ 
+     @Override
+     public GameEventListenerRegistry getListenerRegistry(final int section) {
+-        return this.level instanceof ServerLevel serverLevel
+-            ? this.gameEventListenerRegistrySections
+-                .computeIfAbsent(section, key -> new EuclideanGameEventListenerRegistry(serverLevel, section, this::removeGameEventListenerRegistry))
+-            : super.getListenerRegistry(section);
++        // Sapling start - Lithium: optimize game event dispatch
++        if (this.level instanceof ServerLevel serverLevel) {
++            if (this.gameEventListenerRegistrySections == null) {
++                this.lithium$setGameEventListenerRegistrySections(new Int2ObjectOpenHashMap<>(4));
++            }
++            return this.gameEventListenerRegistrySections
++                .computeIfAbsent(section, key -> new EuclideanGameEventListenerRegistry(serverLevel, section, this::removeGameEventListenerRegistry));
++        }
++        return super.getListenerRegistry(section);
++        // Sapling end - Lithium: optimize game event dispatch
+     }
+ 
++    // Sapling start - Lithium: optimize game event dispatch
++    public @Nullable Int2ObjectMap<GameEventListenerRegistry> lithium$getGameEventListenerRegistrySections() {
++        return this.gameEventListenerRegistrySections;
++    }
++
++    private void lithium$setGameEventListenerRegistrySections(final @Nullable Int2ObjectMap<GameEventListenerRegistry> sections) {
++        if (this.level != null) {
++            this.level.lithium$gameEventDispatchers.replace(this.chunkPos.pack(), sections);
++        }
++        this.gameEventListenerRegistrySections = sections;
++    }
++    // Sapling end - Lithium: optimize game event dispatch
++
+     // Paper start - Perf: Reduce instructions and provide final method
+     @Override
+     public BlockState getBlockState(final int x, final int y, final int z) {
+@@ -610,18 +629,26 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+     }
+ 
+     private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
++        if (this.gameEventListenerRegistrySections == null) return; // Sapling - Lithium: optimize game event dispatch
+         if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
+             GameEventListener listener = entityBlock.getListener(level, blockEntity);
+             if (listener != null) {
+                 int section = SectionPos.blockToSectionCoord(blockEntity.getBlockPos().getY());
+-                GameEventListenerRegistry listenerRegistry = this.getListenerRegistry(section);
+-                listenerRegistry.unregister(listener);
++                GameEventListenerRegistry listenerRegistry = this.gameEventListenerRegistrySections.get(section); // Sapling - Lithium: optimize game event dispatch
++                if (listenerRegistry != null) listenerRegistry.unregister(listener); // Sapling - Lithium: optimize game event dispatch
+             }
+         }
+     }
+ 
+     private void removeGameEventListenerRegistry(final int sectionY) {
+-        this.gameEventListenerRegistrySections.remove(sectionY);
++        // Sapling start - Lithium: optimize game event dispatch
++        if (this.gameEventListenerRegistrySections != null) {
++            this.gameEventListenerRegistrySections.remove(sectionY);
++            if (this.gameEventListenerRegistrySections.isEmpty()) {
++                this.lithium$setGameEventListenerRegistrySections(null);
++            }
++        }
++        // Sapling end - Lithium: optimize game event dispatch
+     }
+ 
+     private void removeBlockEntityTicker(final BlockPos pos) {
+diff --git a/net/minecraft/world/level/gameevent/DynamicGameEventListener.java b/net/minecraft/world/level/gameevent/DynamicGameEventListener.java
+index 4d5e3cf76b64e57c22e2717ca395e23a871e4446..2fc3f1588148eb3e69b5b198c26d4aab3e2890e6 100644
+--- a/net/minecraft/world/level/gameevent/DynamicGameEventListener.java
++++ b/net/minecraft/world/level/gameevent/DynamicGameEventListener.java
+@@ -25,7 +25,7 @@ public class DynamicGameEventListener<T extends GameEventListener> {
+     }
+ 
+     public void remove(final ServerLevel level) {
+-        ifChunkExists(level, this.lastSection, dispatcher -> dispatcher.unregister(this.listener));
++        ifChunkExistsUnregister(level, this.lastSection, this.listener); // Sapling - Lithium: optimize game event dispatch
+         // Paper start - rewrite chunk system
+         // We need to unset the last section when removed, otherwise if the same instance is re-added at the same position it
+         // will assume there was no change and fail to re-register.
+@@ -39,13 +39,32 @@ public class DynamicGameEventListener<T extends GameEventListener> {
+     public void move(final ServerLevel level) {
+         this.listener.getListenerSource().getPosition(level).map(SectionPos::of).ifPresent(currentSection -> {
+             if (this.lastSection == null || !this.lastSection.equals(currentSection)) {
+-                ifChunkExists(level, this.lastSection, dispatcher -> dispatcher.unregister(this.listener));
++                ifChunkExistsUnregister(level, this.lastSection, this.listener); // Sapling - Lithium: optimize game event dispatch
+                 this.lastSection = currentSection;
+                 ifChunkExists(level, this.lastSection, dispatcher -> dispatcher.register(this.listener));
+             }
+         });
+     }
+ 
++    // Sapling start - Lithium: optimize game event dispatch
++    private static void ifChunkExistsUnregister(final LevelReader level, final @Nullable SectionPos sectionPos, final GameEventListener listener) {
++        if (sectionPos != null) {
++            ChunkAccess chunk = level.getChunkIfLoadedImmediately(sectionPos.getX(), sectionPos.getZ());
++            if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk) {
++                it.unimi.dsi.fastutil.ints.Int2ObjectMap<GameEventListenerRegistry> sections = levelChunk.lithium$getGameEventListenerRegistrySections();
++                if (sections != null) {
++                    GameEventListenerRegistry dispatcher = sections.get(sectionPos.y());
++                    if (dispatcher != null) {
++                        dispatcher.unregister(listener);
++                    }
++                }
++            } else if (chunk != null) {
++                chunk.getListenerRegistry(sectionPos.y()).unregister(listener);
++            }
++        }
++    }
++    // Sapling end - Lithium: optimize game event dispatch
++
+     private static void ifChunkExists(final LevelReader level, final @Nullable SectionPos sectionPos, final Consumer<GameEventListenerRegistry> action) {
+         if (sectionPos != null) {
+             ChunkAccess chunk = level.getChunkIfLoadedImmediately(sectionPos.getX(), sectionPos.getZ()); // Paper - Perf: can cause sync loads while completing a chunk, resulting in deadlock
+diff --git a/net/minecraft/world/level/gameevent/GameEventDispatcher.java b/net/minecraft/world/level/gameevent/GameEventDispatcher.java
+index f8c4b24e603abb85c804cccec2c34c47f2670aba..0bb34f14d60373c7ce6c3e11582b3f52e3a2b644 100644
+--- a/net/minecraft/world/level/gameevent/GameEventDispatcher.java
++++ b/net/minecraft/world/level/gameevent/GameEventDispatcher.java
+@@ -31,6 +31,12 @@ public class GameEventDispatcher {
+         }
+         radius = apiEvent.getRadius();
+         // CraftBukkit end
++        // Sapling start - Lithium: optimize game event dispatch
++        final boolean optimizeDispatch = org.leavesmc.leaves.LeavesConfig.performance.optimizeGameEventDispatch;
++        if (optimizeDispatch && this.level.lithium$gameEventDispatchers.isEmpty()) {
++            return;
++        }
++        // Sapling end - Lithium: optimize game event dispatch
+         int sectionMinX = SectionPos.blockToSectionCoord(center.getX() - radius);
+         int sectionMinY = SectionPos.blockToSectionCoord(center.getY() - radius);
+         int sectionMinZ = SectionPos.blockToSectionCoord(center.getZ() - radius);
+@@ -47,16 +53,45 @@ public class GameEventDispatcher {
+         };
+         boolean applicable = false;
+ 
+-        for (int chunkX = sectionMinX; chunkX <= sectionMaxX; chunkX++) {
+-            for (int chunkZ = sectionMinZ; chunkZ <= sectionMaxZ; chunkZ++) {
+-                ChunkAccess chunk = this.level.getChunkIfLoadedImmediately(chunkX, chunkZ); // Paper - Use getChunkIfLoadedImmediately
+-                if (chunk != null) {
+-                    for (int section = sectionMinY; section <= sectionMaxY; section++) {
+-                        applicable |= chunk.getListenerRegistry(section).visitInRangeListeners(gameEvent, position, context, visitListeners);
++        // Sapling start - Lithium: optimize game event dispatch
++        if (optimizeDispatch) {
++            org.leavesmc.leaves.lithium.common.world.GameEventDispatcherStorage dispatchers = this.level.lithium$gameEventDispatchers;
++            for (int chunkX = sectionMinX; chunkX <= sectionMaxX; chunkX++) {
++                for (int chunkZ = sectionMinZ; chunkZ <= sectionMaxZ; chunkZ++) {
++                    it.unimi.dsi.fastutil.ints.Int2ObjectMap<GameEventListenerRegistry> sections = dispatchers.get(net.minecraft.world.level.ChunkPos.pack(chunkX, chunkZ));
++                    if (sections != null) {
++                        for (int section = sectionMinY; section <= sectionMaxY; section++) {
++                            GameEventListenerRegistry registry = sections.get(section);
++                            if (registry != null) {
++                                applicable |= registry.visitInRangeListeners(gameEvent, position, context, visitListeners);
++                            }
++                        }
++                    }
++                }
++            }
++        } else {
++            for (int chunkX = sectionMinX; chunkX <= sectionMaxX; chunkX++) {
++                for (int chunkZ = sectionMinZ; chunkZ <= sectionMaxZ; chunkZ++) {
++                    ChunkAccess chunk = this.level.getChunkIfLoadedImmediately(chunkX, chunkZ); // Paper - Use getChunkIfLoadedImmediately
++                    if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk) {
++                        it.unimi.dsi.fastutil.ints.Int2ObjectMap<GameEventListenerRegistry> sections = levelChunk.lithium$getGameEventListenerRegistrySections();
++                        if (sections != null) {
++                            for (int section = sectionMinY; section <= sectionMaxY; section++) {
++                                GameEventListenerRegistry registry = sections.get(section);
++                                if (registry != null) {
++                                    applicable |= registry.visitInRangeListeners(gameEvent, position, context, visitListeners);
++                                }
++                            }
++                        }
++                    } else if (chunk != null) {
++                        for (int section = sectionMinY; section <= sectionMaxY; section++) {
++                            applicable |= chunk.getListenerRegistry(section).visitInRangeListeners(gameEvent, position, context, visitListeners);
++                        }
+                     }
+                 }
+             }
+         }
++        // Sapling end - Lithium: optimize game event dispatch
+ 
+         if (!toHandleByDistance.isEmpty()) {
+             this.handleGameEventMessagesInQueue(toHandleByDistance);

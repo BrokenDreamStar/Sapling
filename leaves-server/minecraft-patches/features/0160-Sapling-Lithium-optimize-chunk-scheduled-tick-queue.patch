@@ -1,0 +1,286 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 21:36:42 +0800
+Subject: [PATCH] Sapling: Lithium optimize chunk scheduled tick queue
+
+Port world.tick_scheduler from Lithium (CaffeineMC/lithium, by 2No2Name, licensed under LGPL-3.0).
+Replaces PriorityQueue and ObjectOpenCustomHashSet in LevelChunkTicks with time/priority OrderedTickQueue buckets and primitive packed LongOpenHashSet deduplication while preserving Moonrise dirty tracking.
+
+diff --git a/net/minecraft/world/ticks/LevelChunkTicks.java b/net/minecraft/world/ticks/LevelChunkTicks.java
+index 88eb48034d8022600dc08b4dcf6162bbdd8c6d33..1c34a916d03c58cb23e4f7646aa34cd44edd91fa 100644
+--- a/net/minecraft/world/ticks/LevelChunkTicks.java
++++ b/net/minecraft/world/ticks/LevelChunkTicks.java
+@@ -16,9 +16,21 @@ import org.jspecify.annotations.Nullable;
+ 
+ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableTickContainer<T>, ca.spottedleaf.moonrise.patches.chunk_system.ticks.ChunkSystemLevelChunkTicks { // Paper - rewrite chunk system
+     private static final Comparator<ScheduledTick<?>> SUB_TICK_ORDERING = Comparator.comparingLong(ScheduledTick::subTickOrder);
+-    private final Queue<ScheduledTick<T>> tickQueue = new PriorityQueue<>(ScheduledTick.DRAIN_ORDER);
++    // Sapling start - Lithium: world.tick_scheduler
++    private static volatile it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<Object> LITHIUM_TYPE_2_INDEX;
++    static {
++        LITHIUM_TYPE_2_INDEX = new it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<>();
++        LITHIUM_TYPE_2_INDEX.defaultReturnValue(-1);
++    }
++
++    private final boolean lithium$optimized = org.leavesmc.leaves.LeavesConfig.performance.optimizeChunkTickScheduler;
++    private final @Nullable Queue<ScheduledTick<T>> tickQueue;
+     private @Nullable List<SavedTick<T>> pendingTicks;
+-    private final Set<ScheduledTick<?>> ticksPerPosition = new ObjectOpenCustomHashSet<>(ScheduledTick.UNIQUE_TICK_HASH);
++    private final @Nullable Set<ScheduledTick<?>> ticksPerPosition;
++    private final it.unimi.dsi.fastutil.longs.@Nullable Long2ReferenceAVLTreeMap<org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<T>> lithium$tickQueuesByTimeAndPriority;
++    private org.leavesmc.leaves.lithium.common.world.scheduler.@Nullable OrderedTickQueue<T> lithium$nextTickQueue;
++    private final it.unimi.dsi.fastutil.longs.@Nullable LongOpenHashSet lithium$allTicks;
++    // Sapling end - Lithium: world.tick_scheduler
+     private @Nullable BiConsumer<LevelChunkTicks<T>, ScheduledTick<T>> onTickAdded;
+ 
+     // Paper start - rewrite chunk system
+@@ -36,7 +48,10 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+ 
+     @Override
+     public final boolean moonrise$isDirty(final long tick) {
+-        return this.dirty || (!this.tickQueue.isEmpty() && tick != this.lastSaved);
++        final boolean hasQueuedTicks = this.lithium$optimized
++            ? !this.lithium$tickQueuesByTimeAndPriority.isEmpty()
++            : !this.tickQueue.isEmpty(); // Sapling - Lithium: world.tick_scheduler
++        return this.dirty || (hasQueuedTicks && tick != this.lastSaved); // Sapling - Lithium: world.tick_scheduler
+     }
+ 
+     @Override
+@@ -46,25 +61,126 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+     // Paper end - rewrite chunk system
+ 
+     public LevelChunkTicks() {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            this.tickQueue = null;
++            this.ticksPerPosition = null;
++            this.lithium$tickQueuesByTimeAndPriority = new it.unimi.dsi.fastutil.longs.Long2ReferenceAVLTreeMap<>();
++            this.lithium$allTicks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++        } else {
++            this.tickQueue = new PriorityQueue<>(ScheduledTick.DRAIN_ORDER);
++            this.ticksPerPosition = new ObjectOpenCustomHashSet<>(ScheduledTick.UNIQUE_TICK_HASH);
++            this.lithium$tickQueuesByTimeAndPriority = null;
++            this.lithium$allTicks = null;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+     }
+ 
+     public LevelChunkTicks(final List<SavedTick<T>> pendingTicks) {
++        this(); // Sapling - Lithium: world.tick_scheduler
+         this.pendingTicks = pendingTicks;
+ 
+         for (SavedTick<T> pendingTick : pendingTicks) {
+-            this.ticksPerPosition.add(ScheduledTick.probe(pendingTick.type(), pendingTick.pos()));
++            // Sapling start - Lithium: world.tick_scheduler
++            if (this.lithium$optimized) {
++                this.lithium$allTicks.add(lithium$tickToLong(pendingTick.pos(), pendingTick.type()));
++            } else {
++                this.ticksPerPosition.add(ScheduledTick.probe(pendingTick.type(), pendingTick.pos()));
++            }
++            // Sapling end - Lithium: world.tick_scheduler
++        }
++    }
++
++    // Sapling start - Lithium: world.tick_scheduler
++    private static long lithium$tickToLong(final BlockPos pos, final Object type) {
++        int typeIndex = LITHIUM_TYPE_2_INDEX.getInt(type);
++        if (typeIndex == -1) {
++            typeIndex = lithium$fixMissingType2Index(type);
++        }
++        long packedPos = (((long) (pos.getX() & 0xF)) << 28)
++            | (((long) (pos.getZ() & 0xF)) << 24)
++            | ((long) pos.getY() & 0xFFFFFFL);
++        return (((long) typeIndex) << 32) | packedPos;
++    }
++
++    private static synchronized int lithium$fixMissingType2Index(final Object type) {
++        int typeIndex = LITHIUM_TYPE_2_INDEX.getInt(type);
++        if (typeIndex == -1) {
++            it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<Object> cloned = LITHIUM_TYPE_2_INDEX.clone();
++            cloned.put(type, typeIndex = cloned.size());
++            LITHIUM_TYPE_2_INDEX = cloned;
++        }
++        return typeIndex;
++    }
++
++    private static long lithium$getBucketKey(final long time, final TickPriority priority) {
++        return (time << 4L) | (priority.ordinal() & 15);
++    }
++
++    private void lithium$updateNextTickQueue(final boolean checkEmpty) {
++        if (checkEmpty && this.lithium$nextTickQueue != null && this.lithium$nextTickQueue.isEmpty()) {
++            org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<T> removed =
++                this.lithium$tickQueuesByTimeAndPriority.remove(this.lithium$tickQueuesByTimeAndPriority.firstLongKey());
++            if (removed != this.lithium$nextTickQueue) {
++                throw new IllegalStateException("Next tick queue doesn't have the lowest key!");
++            }
++        }
++        if (this.lithium$tickQueuesByTimeAndPriority.isEmpty()) {
++            this.lithium$nextTickQueue = null;
++            return;
++        }
++        long firstKey = this.lithium$tickQueuesByTimeAndPriority.firstLongKey();
++        this.lithium$nextTickQueue = this.lithium$tickQueuesByTimeAndPriority.get(firstKey);
++    }
++
++    private void lithium$queueTick(final ScheduledTick<T> orderedTick) {
++        org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<T> bucket =
++            this.lithium$tickQueuesByTimeAndPriority.computeIfAbsent(
++                lithium$getBucketKey(orderedTick.triggerTick(), orderedTick.priority()),
++                key -> new org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<>()
++            );
++        boolean wasEmpty = bucket.isEmpty();
++        bucket.offer(orderedTick);
++        if (wasEmpty) {
++            this.lithium$updateNextTickQueue(false);
++        }
++        if (this.onTickAdded != null) {
++            this.onTickAdded.accept(this, orderedTick);
+         }
+     }
++    // Sapling end - Lithium: world.tick_scheduler
+ 
+     public void setOnTickAdded(final @Nullable BiConsumer<LevelChunkTicks<T>, ScheduledTick<T>> onTickAdded) {
+         this.onTickAdded = onTickAdded;
+     }
+ 
+     public @Nullable ScheduledTick<T> peek() {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            return this.lithium$nextTickQueue == null ? null : this.lithium$nextTickQueue.peek();
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         return this.tickQueue.peek();
+     }
+ 
+     public @Nullable ScheduledTick<T> poll() {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            if (this.lithium$nextTickQueue == null) {
++                return null;
++            }
++            ScheduledTick<T> orderedTick = this.lithium$nextTickQueue.poll();
++            if (orderedTick != null) {
++                if (this.lithium$nextTickQueue.isEmpty()) {
++                    this.lithium$updateNextTickQueue(true);
++                }
++                this.lithium$allTicks.remove(lithium$tickToLong(orderedTick.pos(), orderedTick.type()));
++                this.dirty = true; // Paper - rewrite chunk system
++                return orderedTick;
++            }
++            return null;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         ScheduledTick<T> result = this.tickQueue.poll();
+         if (result != null) {
+             this.ticksPerPosition.remove(result); this.dirty = true; // Paper - rewrite chunk system
+@@ -75,12 +191,27 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+ 
+     @Override
+     public void schedule(final ScheduledTick<T> tick) {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            if (this.lithium$allTicks.add(lithium$tickToLong(tick.pos(), tick.type()))) {
++                this.lithium$queueTick(tick);
++                this.dirty = true; // Paper - rewrite chunk system
++            }
++            return;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         if (this.ticksPerPosition.add(tick)) {
+             this.scheduleUnchecked(tick); this.dirty = true; // Paper - rewrite chunk system
+         }
+     }
+ 
+     private void scheduleUnchecked(final ScheduledTick<T> tick) {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            this.lithium$queueTick(tick);
++            return;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         this.tickQueue.add(tick);
+         if (this.onTickAdded != null) {
+             this.onTickAdded.accept(this, tick);
+@@ -89,10 +220,36 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+ 
+     @Override
+     public boolean hasScheduledTick(final BlockPos pos, final T type) {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            return this.lithium$allTicks.contains(lithium$tickToLong(pos, type));
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         return this.ticksPerPosition.contains(ScheduledTick.probe(type, pos));
+     }
+ 
+     public void removeIf(final Predicate<ScheduledTick<T>> test) {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            Predicate<ScheduledTick<T>> removalPredicate = nextTick -> {
++                if (test.test(nextTick)) {
++                    this.lithium$allTicks.remove(lithium$tickToLong(nextTick.pos(), nextTick.type()));
++                    this.dirty = true; // Paper - rewrite chunk system
++                    return true;
++                }
++                return false;
++            };
++            for (var tickQueueIterator = this.lithium$tickQueuesByTimeAndPriority.values().iterator(); tickQueueIterator.hasNext(); ) {
++                org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<T> nextQueue = tickQueueIterator.next();
++                nextQueue.removeIf(removalPredicate);
++                if (nextQueue.isEmpty()) {
++                    tickQueueIterator.remove();
++                }
++            }
++            this.lithium$updateNextTickQueue(false);
++            return;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         Iterator<ScheduledTick<T>> iterator = this.tickQueue.iterator();
+ 
+         while (iterator.hasNext()) {
+@@ -105,17 +262,44 @@ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableT
+     }
+ 
+     public Stream<ScheduledTick<T>> getAll() {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            return this.lithium$tickQueuesByTimeAndPriority.values().stream().flatMap(java.util.Collection::stream);
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         return this.tickQueue.stream();
+     }
+ 
+     @Override
+     public int count() {
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            return this.lithium$allTicks.size();
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         return this.tickQueue.size() + (this.pendingTicks != null ? this.pendingTicks.size() : 0);
+     }
+ 
+     @Override
+     public List<SavedTick<T>> pack(final long currentTick) {
+         this.lastSaved = currentTick; // Paper - rewrite chunk system
++        // Sapling start - Lithium: world.tick_scheduler
++        if (this.lithium$optimized) {
++            List<SavedTick<T>> ticks = new ArrayList<>(this.count());
++            if (this.pendingTicks != null) {
++                ticks.addAll(this.pendingTicks);
++            }
++            List<ScheduledTick<T>> sortedTicks = new ArrayList<>();
++            for (org.leavesmc.leaves.lithium.common.world.scheduler.OrderedTickQueue<T> nextQueue : this.lithium$tickQueuesByTimeAndPriority.values()) {
++                sortedTicks.addAll(nextQueue);
++            }
++            sortedTicks.sort(SUB_TICK_ORDERING);
++            for (ScheduledTick<T> tick : sortedTicks) {
++                ticks.add(tick.toSavedTick(currentTick));
++            }
++            return ticks;
++        }
++        // Sapling end - Lithium: world.tick_scheduler
+         List<SavedTick<T>> ticks = new ArrayList<>(this.tickQueue.size());
+         if (this.pendingTicks != null) {
+             ticks.addAll(this.pendingTicks);

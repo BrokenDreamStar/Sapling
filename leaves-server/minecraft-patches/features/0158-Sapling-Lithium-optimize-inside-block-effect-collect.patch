@@ -1,0 +1,146 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 21:35:18 +0800
+Subject: [PATCH] Sapling: Lithium optimize inside-block effect collection
+
+Port entity.collisions.block_effects from Lithium (CaffeineMC/lithium, by 2No2Name, licensed under LGPL-3.0).
+Lazily allocates StepBasedCollector maps/lists and fast-skips flushStep when no effects were recorded while preserving Paper's currentBlockPos tracking.
+
+diff --git a/net/minecraft/world/entity/InsideBlockEffectApplier.java b/net/minecraft/world/entity/InsideBlockEffectApplier.java
+index c2f124383be06ae777c1ee7f0820c959c8359f87..e5369265efc0daa3244b0a629625041616465ec4 100644
+--- a/net/minecraft/world/entity/InsideBlockEffectApplier.java
++++ b/net/minecraft/world/entity/InsideBlockEffectApplier.java
+@@ -32,16 +32,24 @@ public interface InsideBlockEffectApplier {
+     class StepBasedCollector implements InsideBlockEffectApplier {
+         private static final InsideBlockEffectType[] APPLY_ORDER = InsideBlockEffectType.values();
+         private static final int NO_STEP = -1;
+-        private final Map<InsideBlockEffectType, Consumer<Entity>> effectsInStep = new java.util.EnumMap<>(InsideBlockEffectType.class); // Paper - track position inside effect was triggered on
+-        private final Map<InsideBlockEffectType, List<Consumer<Entity>>> beforeEffectsInStep = Util.makeEnumMap(
+-            InsideBlockEffectType.class, type -> new ArrayList<>()
+-        );
+-        private final Map<InsideBlockEffectType, List<Consumer<Entity>>> afterEffectsInStep = Util.makeEnumMap(
+-            InsideBlockEffectType.class, type -> new ArrayList<>()
+-        );
+-        private final List<Consumer<Entity>> finalEffects = new ArrayList<>();
++        // Sapling start - Lithium: entity.collisions.block_effects lazy allocation & fast skip
++        private @org.jspecify.annotations.Nullable Map<InsideBlockEffectType, Consumer<Entity>> effectsInStep; // Paper - track position inside effect was triggered on
++        private @org.jspecify.annotations.Nullable Map<InsideBlockEffectType, List<Consumer<Entity>>> beforeEffectsInStep;
++        private @org.jspecify.annotations.Nullable Map<InsideBlockEffectType, List<Consumer<Entity>>> afterEffectsInStep;
++        private @org.jspecify.annotations.Nullable List<Consumer<Entity>> finalEffects;
++        private boolean lithium$hasStepEffects = false;
+         private int lastStep = -1;
+ 
++        public StepBasedCollector() {
++            if (!org.leavesmc.leaves.LeavesConfig.performance.optimizeInsideBlockEffects) {
++                this.effectsInStep = new java.util.EnumMap<>(InsideBlockEffectType.class);
++                this.beforeEffectsInStep = Util.makeEnumMap(InsideBlockEffectType.class, type -> new ArrayList<>());
++                this.afterEffectsInStep = Util.makeEnumMap(InsideBlockEffectType.class, type -> new ArrayList<>());
++                this.finalEffects = new ArrayList<>();
++            }
++        }
++        // Sapling end - Lithium: entity.collisions.block_effects lazy allocation & fast skip
++
+         public void advanceStep(final int step, net.minecraft.core.BlockPos pos) { // Paper - track position inside effect was triggered on
+             this.currentBlockPos = pos; // Paper - track position inside effect was triggered on
+             if (this.lastStep != step) {
+@@ -53,46 +61,85 @@ public interface InsideBlockEffectApplier {
+         public void applyAndClear(final Entity entity) {
+             this.flushStep();
+ 
+-            for (Consumer<Entity> effect : this.finalEffects) {
+-                if (!entity.isAlive()) {
+-                    break;
++            // Sapling start - Lithium: entity.collisions.block_effects
++            if (this.finalEffects != null && !this.finalEffects.isEmpty()) {
++                for (Consumer<Entity> effect : this.finalEffects) {
++                    if (!entity.isAlive()) {
++                        break;
++                    }
++
++                    effect.accept(entity);
+                 }
+ 
+-                effect.accept(entity);
++                this.finalEffects.clear();
+             }
+-
+-            this.finalEffects.clear();
++            // Sapling end - Lithium: entity.collisions.block_effects
+             this.lastStep = -1;
+         }
+ 
+         private void flushStep() {
++            // Sapling start - Lithium: entity.collisions.block_effects
++            if (org.leavesmc.leaves.LeavesConfig.performance.optimizeInsideBlockEffects && !this.lithium$hasStepEffects) {
++                return;
++            }
++            this.lithium$hasStepEffects = false;
++            if (this.finalEffects == null) {
++                this.finalEffects = new ArrayList<>();
++            }
+             for (InsideBlockEffectType type : APPLY_ORDER) {
+-                List<Consumer<Entity>> beforeEffects = this.beforeEffectsInStep.get(type);
+-                this.finalEffects.addAll(beforeEffects);
+-                beforeEffects.clear();
+-                if (this.effectsInStep.remove(type) instanceof final Consumer<Entity> recordedEffect) { // Paper - track position inside effect was triggered on - better than null check to avoid diff.
++                if (this.beforeEffectsInStep != null) {
++                    List<Consumer<Entity>> beforeEffects = this.beforeEffectsInStep.get(type);
++                    if (beforeEffects != null && !beforeEffects.isEmpty()) {
++                        this.finalEffects.addAll(beforeEffects);
++                        beforeEffects.clear();
++                    }
++                }
++                if (this.effectsInStep != null && this.effectsInStep.remove(type) instanceof final Consumer<Entity> recordedEffect) { // Paper - track position inside effect was triggered on - better than null check to avoid diff.
+                     this.finalEffects.add(recordedEffect); // Paper - track position inside effect was triggered on
+                 }
+ 
+-                List<Consumer<Entity>> afterEffects = this.afterEffectsInStep.get(type);
+-                this.finalEffects.addAll(afterEffects);
+-                afterEffects.clear();
++                if (this.afterEffectsInStep != null) {
++                    List<Consumer<Entity>> afterEffects = this.afterEffectsInStep.get(type);
++                    if (afterEffects != null && !afterEffects.isEmpty()) {
++                        this.finalEffects.addAll(afterEffects);
++                        afterEffects.clear();
++                    }
++                }
+             }
++            // Sapling end - Lithium: entity.collisions.block_effects
+         }
+ 
+         @Override
+         public void apply(final InsideBlockEffectType type) {
++            // Sapling start - Lithium: entity.collisions.block_effects
++            if (this.effectsInStep == null) {
++                this.effectsInStep = new java.util.EnumMap<>(InsideBlockEffectType.class);
++            }
++            this.lithium$hasStepEffects = true;
++            // Sapling end - Lithium: entity.collisions.block_effects
+             this.effectsInStep.put(type, recorded(type)); // Paper - track position inside effect was triggered on
+         }
+ 
+         @Override
+         public void runBefore(final InsideBlockEffectType type, final Consumer<Entity> effect) {
+-            this.beforeEffectsInStep.get(type).add(effect);
++            // Sapling start - Lithium: entity.collisions.block_effects
++            if (this.beforeEffectsInStep == null) {
++                this.beforeEffectsInStep = new java.util.EnumMap<>(InsideBlockEffectType.class);
++            }
++            this.lithium$hasStepEffects = true;
++            this.beforeEffectsInStep.computeIfAbsent(type, k -> new ArrayList<>()).add(effect);
++            // Sapling end - Lithium: entity.collisions.block_effects
+         }
+ 
+         @Override
+         public void runAfter(final InsideBlockEffectType type, final Consumer<Entity> effect) {
+-            this.afterEffectsInStep.get(type).add(effect);
++            // Sapling start - Lithium: entity.collisions.block_effects
++            if (this.afterEffectsInStep == null) {
++                this.afterEffectsInStep = new java.util.EnumMap<>(InsideBlockEffectType.class);
++            }
++            this.lithium$hasStepEffects = true;
++            this.afterEffectsInStep.computeIfAbsent(type, k -> new ArrayList<>()).add(effect);
++            // Sapling end - Lithium: entity.collisions.block_effects
+         }
+ 
+         // Paper start - track position inside effect was triggered on

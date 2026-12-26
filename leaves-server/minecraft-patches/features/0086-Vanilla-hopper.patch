@@ -5,10 +5,10 @@ Subject: [PATCH] Vanilla hopper
 
 
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 440d0d7943f3355cb31cabf0ea0b71f37b15a919..bbb8d194f5700ae041992ddd1526ca7bdd2e52a5 100644
+index 440d0d7943f3355cb31cabf0ea0b71f37b15a919..5323be431b2198443c90bd25ee3665cba94e19c2 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -300,41 +300,60 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -300,41 +300,83 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          ItemStack movedItem = origItemStack;
          final int originalItemCount = origItemStack.getCount();
          final int movedItemCount = Math.min(level.spigotConfig.hopperAmount, originalItemCount);
@@ -17,37 +17,65 @@ index 440d0d7943f3355cb31cabf0ea0b71f37b15a919..bbb8d194f5700ae041992ddd1526ca7b
 -        if (!skipPullModeEventFire) {
 -            movedItem = callPullMoveEvent(hopper, container, movedItem);
 -            if (movedItem == null) { // cancelled
--                origItemStack.setCount(originalItemCount);
++        // Leaves start - fix vanilla hopper
++        if (org.leavesmc.leaves.LeavesConfig.fix.vanillaHopper) {
++            boolean replacedByPlugin = false;
++            if (!skipPullModeEventFire) {
++                origItemStack.setCount(movedItemCount);
++                movedItem = callPullMoveEvent(hopper, container, movedItem);
+                 origItemStack.setCount(originalItemCount);
 -                // Drastically improve performance by returning true.
 -                // No plugin could have relied on the behavior of false as the other call
 -                // site for IMIE did not exhibit the same behavior
-+        // Leaves start - fix vanilla hopper
-+        if (org.leavesmc.leaves.LeavesConfig.fix.vanillaHopper && movedItem.getCount() == 1) {
-+            if (!skipPullModeEventFire) {
-+                movedItem = callPullMoveEvent(hopper, container, movedItem);
 +                if (movedItem == null) { // cancelled
-+                    origItemStack.setCount(originalItemCount);
++                    // Drastically improve performance by returning true.
++                    // No plugin could have relied on the behavior of false as the other call
++                    // site for IMIE did not exhibit the same behavior
 +                    return true;
 +                }
++                replacedByPlugin = movedItem != origItemStack;
 +            }
-+            movedItem = origItemStack.copy();
-+            final ItemStack remainingItem = addItem(container, hopper, container.removeItem(i, movedItemCount), null);
-+            if (remainingItem.isEmpty()) {
++
++            final ItemStack removedItem = container.removeItem(i, movedItemCount);
++            if (!replacedByPlugin) {
++                movedItem = removedItem == origItemStack ? removedItem.copy() : removedItem;
++            }
++
++            final int itemCountToMove = movedItem.getCount();
++            final ItemStack remainingItem = addItem(container, hopper, movedItem, null);
++            final int remainingItemCount = remainingItem.getCount();
++            if (remainingItemCount != itemCountToMove) {
++                if (remainingItemCount > 0 && !replacedByPlugin) {
++                    origItemStack.setCount(originalItemCount - movedItemCount + remainingItemCount);
++                    if (container.getItem(i).isEmpty()) {
++                        container.setItem(i, origItemStack);
++                    }
++                }
 +                container.setChanged();
                  return true;
              }
 -        }
-+            container.setItem(i, movedItem);
-+        } else {
-+            movedItem.setCount(movedItemCount);
  
 -        final ItemStack remainingItem = addItem(container, hopper, movedItem, null);
 -        final int remainingItemCount = remainingItem.getCount();
 -        if (remainingItemCount != movedItemCount) {
 -            origItemStack = origItemStack.copy(true);
--            origItemStack.setCount(originalItemCount);
+             origItemStack.setCount(originalItemCount);
 -            if (!origItemStack.isEmpty()) {
 -                origItemStack.setCount(originalItemCount - movedItemCount + remainingItemCount);
++            if (originalItemCount <= movedItemCount || container.getItem(i).isEmpty()) {
++                container.setItem(i, origItemStack);
+             }
++        } else {
++            movedItem.setCount(movedItemCount);
+ 
+-            ignoreBlockEntityUpdates = true;
+-            container.setItem(i, origItemStack);
+-            ignoreBlockEntityUpdates = false;
+-            container.setChanged();
+-            return true;
+-        }
+-        origItemStack.setCount(originalItemCount);
 +            if (!skipPullModeEventFire) {
 +                movedItem = callPullMoveEvent(hopper, container, movedItem);
 +                if (movedItem == null) { // cancelled
@@ -57,15 +85,11 @@ index 440d0d7943f3355cb31cabf0ea0b71f37b15a919..bbb8d194f5700ae041992ddd1526ca7b
 +                    // site for IMIE did not exhibit the same behavior
 +                    return true;
 +                }
-             }
++            }
  
--            ignoreBlockEntityUpdates = true;
--            container.setItem(i, origItemStack);
--            ignoreBlockEntityUpdates = false;
--            container.setChanged();
--            return true;
--        }
--        origItemStack.setCount(originalItemCount);
+-        Container updatedContainer = container;
+-        if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+-            updatedContainer = i >= compoundContainer.container1.getContainerSize() ? compoundContainer.container2 : compoundContainer.container1;
 +            final ItemStack remainingItem = addItem(container, hopper, movedItem, null);
 +            final int remainingItemCount = remainingItem.getCount();
 +            if (remainingItemCount != movedItemCount) {
@@ -74,10 +98,7 @@ index 440d0d7943f3355cb31cabf0ea0b71f37b15a919..bbb8d194f5700ae041992ddd1526ca7b
 +                if (!origItemStack.isEmpty()) {
 +                    origItemStack.setCount(originalItemCount - movedItemCount + remainingItemCount);
 +                }
- 
--        Container updatedContainer = container;
--        if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
--            updatedContainer = i >= compoundContainer.container1.getContainerSize() ? compoundContainer.container2 : compoundContainer.container1;
++
 +                ignoreBlockEntityUpdates = true;
 +                container.setItem(i, origItemStack);
 +                ignoreBlockEntityUpdates = false;

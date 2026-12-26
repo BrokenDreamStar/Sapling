@@ -1,0 +1,351 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BrokenDream_Star <shuqiwang179@gmail.com>
+Date: Thu, 24 Dec 2026 19:57:48 +0800
+Subject: [PATCH] Sapling: Lithium skip inactive entity navigations
+
+This patch is based on the following mixins:
+* "net/caffeinemc/mods/lithium/mixin/entity/inactive_navigations/*.java"
+* "net/caffeinemc/mods/lithium/common/entity/NavigatingEntity.java"
+By: 2No2Name <2No2Name@web.de>
+As part of: Lithium (https://github.com/CaffeineMC/lithium)
+Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
+
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index f7e67270e78261ca97877caae273a79efd8a8c16..5b242bfd79ccc4d9d422527c3e838d44ac990346 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -209,7 +209,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+     private final LevelTicks<Block> blockTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
+     private final LevelTicks<Fluid> fluidTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
+     private final PathTypeCache pathTypesByPosCache = new PathTypeCache();
+-    private final Set<Mob> navigatingMobs = new ObjectOpenHashSet<>();
++    private final Set<Mob> navigatingMobs = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Sapling - Lithium: skip inactive entity navigations
++    private final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<PathNavigation> activeNavigations = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Sapling - Lithium: skip inactive entity navigations
+     private volatile boolean isUpdatingNavigations;
+     protected final Raids raids;
+     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
+@@ -1903,12 +1904,22 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             List<PathNavigation> navigationsToUpdate = new ObjectArrayList<>();
+ 
+             try { // Paper - catch CME see below why
+-            for (Mob navigatingMob : this.navigatingMobs) {
+-                PathNavigation pathNavigation = navigatingMob.getNavigation();
+-                if (pathNavigation.shouldRecomputePath(pos)) {
+-                    navigationsToUpdate.add(pathNavigation);
++            // Sapling start - Lithium: skip inactive entity navigations
++            if (org.leavesmc.leaves.LeavesConfig.performance.skipInactiveEntityNavigations) {
++                for (PathNavigation pathNavigation : this.activeNavigations) {
++                    if (pathNavigation.shouldRecomputePath(pos)) {
++                        navigationsToUpdate.add(pathNavigation);
++                    }
++                }
++            } else {
++                for (Mob navigatingMob : this.navigatingMobs) {
++                    PathNavigation pathNavigation = navigatingMob.getNavigation();
++                    if (pathNavigation.shouldRecomputePath(pos)) {
++                        navigationsToUpdate.add(pathNavigation);
++                    }
+                 }
+             }
++            // Sapling end - Lithium: skip inactive entity navigations
+             // Paper start - catch CME see below why
+             } catch (final java.util.ConcurrentModificationException concurrentModificationException) {
+                 // This can happen because the pathfinder update below may trigger a chunk load, which in turn may cause more navigators to register
+@@ -3098,6 +3109,22 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         return this.getGameRules().get(GameRules.SPAWNER_BLOCKS_WORK);
+     }
+ 
++    // Sapling start - Lithium: skip inactive entity navigations
++    public void lithium$setNavigationActive(final Mob mob) {
++        PathNavigation registeredNavigation = mob.lithium$getRegisteredNavigation();
++        if (registeredNavigation != null) {
++            this.activeNavigations.add(registeredNavigation);
++        }
++    }
++
++    public void lithium$setNavigationInactive(final Mob mob) {
++        PathNavigation registeredNavigation = mob.lithium$getRegisteredNavigation();
++        if (registeredNavigation != null) {
++            this.activeNavigations.remove(registeredNavigation);
++        }
++    }
++    // Sapling end - Lithium: skip inactive entity navigations
++
+     private final class EntityCallbacks implements LevelCallback<Entity> {
+         @Override
+         public void onCreated(final Entity entity) {
+@@ -3162,6 +3189,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                     );
+                 }
+ 
++                // Sapling start - Lithium: skip inactive entity navigations
++                PathNavigation navigation = mob.getNavigation();
++                mob.lithium$setRegisteredToWorld(navigation);
++                if (navigation.getPath() != null) {
++                    ServerLevel.this.lithium$setNavigationActive(mob);
++                }
++                // Sapling end - Lithium: skip inactive entity navigations
+                 ServerLevel.this.navigatingMobs.add(mob);
+             }
+ 
+@@ -3229,6 +3263,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                     );
+                 }
+ 
++                // Sapling start - Lithium: skip inactive entity navigations
++                if (mob.lithium$isRegisteredToWorld()) {
++                    PathNavigation registeredNavigation = mob.lithium$getRegisteredNavigation();
++                    if (registeredNavigation != null && registeredNavigation.getPath() != null) {
++                        ServerLevel.this.lithium$setNavigationInactive(mob);
++                    }
++                    mob.lithium$setRegisteredToWorld(null);
++                }
++                // Sapling end - Lithium: skip inactive entity navigations
+                 ServerLevel.this.navigatingMobs.remove(mob);
+             }
+ 
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 6bb051af944aa0a9fa7a6fc5c7e3c2a2de1653a4..178b26f3210d68c2ba04b168dbbdd980751839a3 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -3568,14 +3568,20 @@ public abstract class Entity
+         if (this.passengers.isEmpty()) {
+             this.passengers = ImmutableList.of(passenger);
+         } else {
++            Entity oldFirst = this.getFirstPassenger(); // Sapling - Lithium: skip inactive entity navigations
+             List<Entity> newPassengers = Lists.newArrayList(this.passengers);
+-            if (!this.level().isClientSide() && passenger instanceof Player && !(this.getFirstPassenger() instanceof Player)) {
++            if (!this.level().isClientSide() && passenger instanceof Player && !(oldFirst instanceof Player)) { // Sapling - Lithium: skip inactive entity navigations
+                 newPassengers.add(0, passenger);
+             } else {
+                 newPassengers.add(passenger);
+             }
+ 
+             this.passengers = ImmutableList.copyOf(newPassengers);
++            // Sapling start - Lithium: update displaced controlling passenger navigation registration
++            if (oldFirst != this.getFirstPassenger() && oldFirst instanceof org.leavesmc.leaves.lithium.common.entity.NavigatingEntity navigatingOldFirst) {
++                navigatingOldFirst.lithium$updateNavigationRegistration();
++            }
++            // Sapling end - Lithium: update displaced controlling passenger navigation registration
+         }
+     }
+ 
+@@ -3620,6 +3626,11 @@ public abstract class Entity
+             this.passengers = ImmutableList.of();
+         } else {
+             this.passengers = this.passengers.stream().filter(p -> p != passenger).collect(ImmutableList.toImmutableList());
++            // Sapling start - Lithium: update promoted controlling passenger navigation registration
++            if (this.getFirstPassenger() instanceof org.leavesmc.leaves.lithium.common.entity.NavigatingEntity navigatingNewFirst) {
++                navigatingNewFirst.lithium$updateNavigationRegistration();
++            }
++            // Sapling end - Lithium: update promoted controlling passenger navigation registration
+         }
+ 
+         passenger.boardingCooldown = 60;
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index a8e4246ff681b0d02f8fa86e8062e44ca3213de5..f64be610ca8cf5b988350e038e5009d80188bf3d 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -4036,6 +4036,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         if (oldVehicle != null && oldVehicle != this.getVehicle() && !this.level().isClientSide() && oldVehicle.valid) { // Paper - don't process on world gen
+             this.dismountVehicle(oldVehicle);
+         }
++        // Sapling start - Lithium: skip inactive entity navigations
++        if (this instanceof org.leavesmc.leaves.lithium.common.entity.NavigatingEntity navigatingEntity) {
++            navigatingEntity.lithium$updateNavigationRegistration();
++        }
++        // Sapling end - Lithium: skip inactive entity navigations
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
+index 530ab29da2b0d60fb13d1a15b88d2b579c487020..ce0d09c9bda3e3ccbb31ff38cfb89d3e9fb48138 100644
+--- a/net/minecraft/world/entity/Mob.java
++++ b/net/minecraft/world/entity/Mob.java
+@@ -105,7 +105,7 @@ import org.bukkit.event.entity.EntityTransformEvent;
+ import org.bukkit.event.entity.EntityUnleashEvent;
+ // CraftBukkit end
+ 
+-public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable {
++public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable, org.leavesmc.leaves.lithium.common.entity.NavigatingEntity { // Sapling - Lithium: skip inactive entity navigations
+     private static final EntityDataAccessor<Byte> DATA_MOB_FLAGS_ID = SynchedEntityData.defineId(Mob.class, EntityDataSerializers.BYTE);
+     private static final int MOB_FLAG_NO_AI = 1;
+     private static final int MOB_FLAG_LEFTHANDED = 2;
+@@ -1551,6 +1551,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+             // Paper start - Expand EntityUnleashEvent
+             EntityUnleashEvent event = new EntityUnleashEvent(this.getBukkitEntity(), EntityUnleashEvent.UnleashReason.UNKNOWN, true);
+             if (!event.callEvent()) {
++                this.lithium$updateNavigationRegistration(); // Sapling - Lithium: skip inactive entity navigations
+                 return result;
+             }
+             if (event.isDropLeash()) {
+@@ -1561,9 +1562,64 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+             // Paper end - Expand EntityUnleashEvent
+         }
+ 
++        this.lithium$updateNavigationRegistration(); // Sapling - Lithium: skip inactive entity navigations
+         return result;
+     }
+ 
++    // Sapling start - Lithium: skip inactive entity navigations
++    private @Nullable PathNavigation registeredNavigation;
++
++    @Override
++    public boolean lithium$isRegisteredToWorld() {
++        return this.registeredNavigation != null;
++    }
++
++    @Override
++    public void lithium$setRegisteredToWorld(final @Nullable PathNavigation navigation) {
++        this.registeredNavigation = navigation;
++    }
++
++    @Override
++    public @Nullable PathNavigation lithium$getRegisteredNavigation() {
++        return this.registeredNavigation;
++    }
++
++    public void lithium$refreshNavigationRegistration() {
++        if (this.lithium$isRegisteredToWorld() && this.level() instanceof ServerLevel serverLevel) {
++            PathNavigation currentNavigation = this.getNavigation();
++            if (this.registeredNavigation != currentNavigation) {
++                serverLevel.lithium$setNavigationInactive(this);
++                this.registeredNavigation = currentNavigation;
++            }
++            if (currentNavigation.getPath() != null) {
++                serverLevel.lithium$setNavigationActive(this);
++            } else {
++                serverLevel.lithium$setNavigationInactive(this);
++            }
++        }
++    }
++
++    @Override
++    public void lithium$updateNavigationRegistration() {
++        if (this.lithium$isRegisteredToWorld() && this.level() instanceof ServerLevel serverLevel) {
++            PathNavigation currentNavigation = this.getNavigation();
++            PathNavigation prevNavigation = this.registeredNavigation;
++            if (prevNavigation != currentNavigation) {
++                serverLevel.lithium$setNavigationInactive(this);
++                this.registeredNavigation = currentNavigation;
++
++                if (prevNavigation != null && prevNavigation.getMob() != this) {
++                    prevNavigation.getMob().lithium$refreshNavigationRegistration();
++                }
++
++                if (currentNavigation.getPath() != null) {
++                    serverLevel.lithium$setNavigationActive(this);
++                }
++            }
++        }
++    }
++    // Sapling end - Lithium: skip inactive entity navigations
++
+     @Override
+     public boolean isEffectiveAi() {
+         return super.isEffectiveAi() && !this.isNoAi();
+@@ -1572,6 +1628,11 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+     public void setNoAi(final boolean flag) {
+         byte val = this.entityData.get(DATA_MOB_FLAGS_ID);
+         this.entityData.set(DATA_MOB_FLAGS_ID, flag ? (byte)(val | 1) : (byte)(val & -2));
++        // Sapling start - Lithium: refresh controlling passenger navigation when vehicle NoAI changes
++        if (this.getFirstPassenger() instanceof org.leavesmc.leaves.lithium.common.entity.NavigatingEntity navigatingPassenger) {
++            navigatingPassenger.lithium$updateNavigationRegistration();
++        }
++        // Sapling end - Lithium: refresh controlling passenger navigation when vehicle NoAI changes
+     }
+ 
+     public void setLeftHanded(final boolean flag) {
+diff --git a/net/minecraft/world/entity/ai/navigation/PathNavigation.java b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
+index f042ddf76f3a39c389e099f09dd5cb07483d2046..4708e466074df343637edb67a491966778d0ca42 100644
+--- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
++++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
+@@ -35,6 +35,22 @@ public abstract class PathNavigation {
+     private static final int STUCK_CHECK_INTERVAL = 100;
+     private static final float STUCK_THRESHOLD_DISTANCE_FACTOR = 0.25F;
+     protected final Mob mob;
++
++    // Sapling start - Lithium: skip inactive entity navigations
++    public Mob getMob() {
++        return this.mob;
++    }
++
++    private void lithium$updateListeningState() {
++        if (this.mob.lithium$isRegisteredToWorld() && this.mob.lithium$getRegisteredNavigation() == this && this.level instanceof ServerLevel serverLevel) {
++            if (this.path == null) {
++                serverLevel.lithium$setNavigationInactive(this.mob);
++            } else {
++                serverLevel.lithium$setNavigationActive(this.mob);
++            }
++        }
++    }
++    // Sapling end - Lithium: skip inactive entity navigations
+     protected final Level level;
+     protected @Nullable Path path;
+     protected double speedModifier;
+@@ -104,6 +120,7 @@ public abstract class PathNavigation {
+         } else if (this.targetPos != null) {
+             this.path = null;
+             this.path = this.createPath(this.targetPos, this.reachRange);
++            this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+             this.timeLastRecompute = this.level.getGameTime();
+             this.hasDelayedRecomputation = false;
+         }
+@@ -244,6 +261,7 @@ public abstract class PathNavigation {
+     public boolean moveTo(final @Nullable Path newPath, final double speedModifier) {
+         if (newPath == null) {
+             this.path = null;
++            this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+             return false;
+         }
+ 
+@@ -252,11 +270,13 @@ public abstract class PathNavigation {
+         }
+ 
+         if (this.isDone()) {
++            this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+             return false;
+         }
+ 
+         this.trimPath();
+         if (this.path.getNodeCount() <= 0) {
++            this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+             return false;
+         }
+ 
+@@ -264,6 +284,7 @@ public abstract class PathNavigation {
+         Vec3 mobPos = this.getTempMobPos();
+         this.lastStuckCheck = this.tick;
+         this.lastStuckCheckPos = mobPos;
++        this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+         return true;
+     }
+ 
+@@ -403,6 +424,7 @@ public abstract class PathNavigation {
+ 
+     public void stop() {
+         this.path = null;
++        this.lithium$updateListeningState(); // Sapling - Lithium: skip inactive entity navigations
+     }
+ 
+     protected abstract Vec3 getTempMobPos();
+diff --git a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
+index 266a6749834513b61bea42e729b861ac5a367b81..289b7ef9217840ecad8950bdebf73da28b318510 100644
+--- a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
++++ b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
+@@ -127,6 +127,7 @@ public class HappyGhast extends Animal {
+             this.getBrain().stopAll(serverLevel, this);
+             this.brain.clearMemories();
+         }
++        this.lithium$updateNavigationRegistration(); // Sapling - Lithium: skip inactive entity navigations
+     }
+ 
+     private void babyGhastSetup() {
+@@ -135,6 +136,7 @@ public class HappyGhast extends Animal {
+         this.navigation = this.createBabyNavigation(this.level());
+         this.setServerStillTimeout(0);
+         this.removeAllGoals(goal -> true);
++        this.lithium$updateNavigationRegistration(); // Sapling - Lithium: skip inactive entity navigations
+     }
+ 
+     @Override

@@ -5,10 +5,10 @@ Subject: [PATCH] Old hopper suckin behavior
 
 
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index bbb8d194f5700ae041992ddd1526ca7bdd2e52a5..2a6fb6f9d94ee6c9fd258fb0afa604d2df610fa0 100644
+index 5323be431b2198443c90bd25ee3665cba94e19c2..9895f6e583a785f4941fca1c45539d4c4b78079b 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -591,8 +591,8 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -614,8 +614,8 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
              return false;
          } else {
              boolean isBlocked = hopper.isGridAligned()
