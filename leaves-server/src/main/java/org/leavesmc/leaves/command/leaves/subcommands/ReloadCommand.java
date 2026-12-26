@@ -6,6 +6,7 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.leavesmc.leaves.LeavesConfig;
 import org.leavesmc.leaves.command.CommandContext;
+import org.leavesmc.leaves.command.leaves.LeavesCommand;
 import org.leavesmc.leaves.command.leaves.LeavesSubcommand;
 
 import static net.kyori.adventure.text.Component.text;
@@ -20,10 +21,10 @@ public class ReloadCommand extends LeavesSubcommand {
     protected boolean execute(@NotNull CommandContext context) throws CommandSyntaxException {
         LeavesConfig.reload();
         CommandSender sender = context.getSender();
-        sender.sendMessage(text("Leaves config reload complete", GREEN));
+        sender.sendMessage(text("Sapling config reload complete", GREEN));
         Bukkit.getOnlinePlayers().stream()
-            .filter(player -> player.hasPermission("leaves.command.config.notify") && player != sender)
-            .forEach(player -> player.sendMessage(text("Leaves config reloaded", GREEN)));
+            .filter(player -> LeavesCommand.hasConfigNotifyPermission(player) && player != sender)
+            .forEach(player -> player.sendMessage(text("Sapling config reloaded", GREEN)));
         return true;
     }
 }

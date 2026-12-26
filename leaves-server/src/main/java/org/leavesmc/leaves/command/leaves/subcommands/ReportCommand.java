@@ -38,9 +38,9 @@ import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.TextDecoration.UNDERLINED;
 
 public class ReportCommand extends LeavesSubcommand {
-    private static final String BASE_URL = "https://github.com/LeavesMC/Leaves/issues/new?template=";
-    private static final String BUG_REPORT_URL = BASE_URL + "1-bug-report.yml&leaves-version=${version}&plugin-list=${plugins}%0a%0a${datapacks}";
-    private static final String NOT_VANILLA_URL = BASE_URL + "2-not-vanilla.yml&leaves-version=${version}";
+    private static final String BASE_URL = "https://github.com/BrokenDreamStar/Sapling/issues/new?template=";
+    private static final String BUG_REPORT_URL = BASE_URL + "1-bug-report.yml&sapling-version=${version}&plugin-list=${plugins}%0a%0a${datapacks}";
+    private static final String NOT_VANILLA_URL = BASE_URL + "2-not-vanilla.yml&sapling-version=${version}";
 
     public ReportCommand() {
         super("report");

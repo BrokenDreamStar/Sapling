@@ -21,9 +21,9 @@ public class UpdateCommand extends LeavesSubcommand {
     protected boolean execute(@NotNull CommandContext context) throws CommandSyntaxException {
         CommandSender sender = context.getSender();
         if (sender instanceof ConsoleCommandSender) {
-            sender.sendMessage(text("Trying to update Leaves...", GRAY));
+            sender.sendMessage(text("Trying to update Sapling...", GRAY));
         } else {
-            sender.sendMessage(text("Trying to update Leaves, see the console for more info", GRAY));
+            sender.sendMessage(text("Trying to update Sapling, see the console for more info", GRAY));
         }
         LeavesUpdateHelper.tryUpdateLeaves();
         return true;
