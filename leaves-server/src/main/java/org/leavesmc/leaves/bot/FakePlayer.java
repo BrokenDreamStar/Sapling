@@ -221,7 +221,7 @@ public class FakePlayer extends ServerPlayer
                 instance.setHealth(20.0F);
                 instance.unsetRemoved();
                 instance.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.6F);
-                instance.gameMode.changeGameModeForPlayer(gamemode);
+                instance.gameMode.changeGameModeForPlayer(gamemode, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.UNKNOWN, null);
                 server.getPlayerList().broadcastAll(new ClientboundRotateHeadPacket(instance, (byte) (instance.yHeadRot * 256 / 360)), dimensionId);//instance.dimension);
                 server.getPlayerList().broadcastAll(ClientboundEntityPositionSyncPacket.of(instance), dimensionId);//instance.dimension);
                 //instance.world.getChunkManager(). updatePosition(instance);
@@ -286,7 +286,7 @@ public class FakePlayer extends ServerPlayer
 
         playerShadow.setHealth(player.getHealth());
         playerShadow.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-        playerShadow.gameMode.changeGameModeForPlayer(player.gameMode.getGameModeForPlayer());
+        playerShadow.gameMode.changeGameModeForPlayer(player.gameMode.getGameModeForPlayer(), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.UNKNOWN, null);
         playerShadow.actionPack.copyFrom(player.actionPack);
         // this might create problems if a player logs back in...
         playerShadow.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.6F);

@@ -28,14 +28,13 @@ public class ReturnPortalManager {
     private static final String FROM_POS = "FromPos";
     private static final String TO_POS = "ToPos";
 
-    @SuppressWarnings("deprecation")
     public static BlockPos findPortalAt(Player player, ResourceKey<Level> dim, BlockPos pos) {
         MinecraftServer server = player.level().getServer();
         if (server != null) {
             ServerLevel fromWorld = server.getLevel(dim);
             if (fromWorld != null) {
                 PortalForcer portalForcer = fromWorld.getPortalForcer();
-                return portalForcer.findClosestPortalPosition(pos, false, fromWorld.getWorldBorder()).orElse(null);
+                return portalForcer.findClosestPortalPosition(pos, fromWorld.getWorldBorder(), 128).orElse(null);
             }
         }
 

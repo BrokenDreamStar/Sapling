@@ -306,7 +306,7 @@ public final class BotSpawnHelper {
         if (stepHeight != null) {
             stepHeight.setBaseValue(0.6F);
         }
-        instance.gameMode.changeGameModeForPlayer(resolvedEntry.mode());
+        instance.gameMode.changeGameModeForPlayer(resolvedEntry.mode(), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.UNKNOWN, null);
         instance.getAbilities().flying = resolvedEntry.flying();
         instance.onUpdateAbilities();
         instance.getEntityData().set(Player.DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7f);
