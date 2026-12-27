@@ -116,6 +116,18 @@ if [ -z "$changelog" ]; then
   changelog="$(git log --pretty='> [%h] %s' -n 1 HEAD)"
 fi
 
+# Escape standalone @tokens (e.g. Java annotations like @DoNotUse) outside inline code
+# so GitHub Release notes do not accidentally @mention unrelated GitHub accounts.
+changelog="$(printf '%s' "$changelog" | python3 -c '
+import re, sys
+
+text = sys.stdin.read()
+parts = re.split(r"(`[^`]*`)", text)
+pat = re.compile(r"(?<![A-Za-z0-9_`/])(@[A-Za-z0-9_][A-Za-z0-9_-]*)")
+out = [p if (len(p) >= 2 and p.startswith("`") and p.endswith("`")) else pat.sub(r"`\1`", p) for p in parts]
+sys.stdout.write("".join(out))
+')"
+
 printf '%s\n' "$changelog" >> "$releaseinfo"
 
 {
