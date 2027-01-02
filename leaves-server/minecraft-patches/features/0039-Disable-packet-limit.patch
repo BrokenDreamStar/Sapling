@@ -20,7 +20,7 @@ index c4df18f72ccc321e2c9efd2683b6210522f9425a..9c8d33de59fccf4b60cc679e2a38e971
                  synchronized (PACKET_LIMIT_LOCK) {
                      if (this.allPacketCounts != null) {
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 37930b234b306cb8b4fb7e188e1988970b21bd58..ffd4b5a1fdce8c90e1d4c5adad51ed9cc4f0e11d 100644
+index 419cec495d3c17ca23f968b15070de86681f4bdd..7d5a176fa80c58ee24fb722b7d023a56cc594abc 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -873,7 +873,7 @@ public class ServerGamePacketListenerImpl
@@ -32,7 +32,7 @@ index 37930b234b306cb8b4fb7e188e1988970b21bd58..ffd4b5a1fdce8c90e1d4c5adad51ed9c
              this.disconnectAsync(Component.translatable("disconnect.spam"), org.bukkit.event.player.PlayerKickEvent.Cause.SPAM);
              return;
          }
-@@ -2145,6 +2145,7 @@ public class ServerGamePacketListenerImpl
+@@ -2146,6 +2146,7 @@ public class ServerGamePacketListenerImpl
      private long lastLimitedPacket = -1;
  
      private boolean checkLimit(long timestamp) {
@@ -40,7 +40,7 @@ index 37930b234b306cb8b4fb7e188e1988970b21bd58..ffd4b5a1fdce8c90e1d4c5adad51ed9c
          if (!io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.incomingPacketThreshold.enabled()) {
              return true;
          }
-@@ -2709,6 +2710,7 @@ public class ServerGamePacketListenerImpl
+@@ -2710,6 +2711,7 @@ public class ServerGamePacketListenerImpl
  
      // Spigot start - spam exclusions
      private void detectRateSpam(final TickThrottler throttler, final String message) {
@@ -48,7 +48,7 @@ index 37930b234b306cb8b4fb7e188e1988970b21bd58..ffd4b5a1fdce8c90e1d4c5adad51ed9c
          if (io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.commands.enabled) {
              for (String exclude : io.papermc.paper.configuration.GlobalConfiguration.get().spamLimiter.commands.exclusions) {
                  if (exclude != null && message.startsWith(exclude)) {
-@@ -3469,7 +3471,7 @@ public class ServerGamePacketListenerImpl
+@@ -3474,7 +3476,7 @@ public class ServerGamePacketListenerImpl
      @Override
      public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
          // Paper start - auto recipe limit

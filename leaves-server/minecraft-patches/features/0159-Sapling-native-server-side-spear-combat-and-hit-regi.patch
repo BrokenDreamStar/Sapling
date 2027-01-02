@@ -35,7 +35,7 @@ index 7c9322f315c48ba17a5d6f2cabd071c028b03fdc..fbf0ae9a9112d8fd88d69effc91a05da
      private final Set<ThrownEnderpearl> enderPearls = new HashSet<>();
      private boolean postEffectsDirty = true;
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120a96c3025 100644
+index a77fbae8f0cf861f1c11440ef2ef721babb61399..9678af33a0b2c2bf9eef31a17becb3c99a3cac2b 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -400,6 +400,7 @@ public class ServerGamePacketListenerImpl
@@ -46,7 +46,7 @@ index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120
          this.tickCount++;
          this.knownMovePacketCount = this.receivedMovePacketCount;
          if (this.clientIsFloating && !this.player.isSleeping() && !this.player.isPassenger() && !this.player.isDeadOrDying()) {
-@@ -1533,6 +1534,7 @@ public class ServerGamePacketListenerImpl
+@@ -1534,6 +1535,7 @@ public class ServerGamePacketListenerImpl
          float targetXRot = Mth.wrapDegrees(requestedXRot);
          if (this.player.isPassenger()) {
              this.player.absSnapTo(this.player.getX(), this.player.getY(), this.player.getZ(), targetYRot, targetXRot);
@@ -54,7 +54,7 @@ index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120
              this.player.level().getChunkSource().move(this.player);
              this.allowedPlayerTicks = 20; // CraftBukkit
          } else {
-@@ -1986,6 +1988,7 @@ public class ServerGamePacketListenerImpl
+@@ -1987,6 +1989,7 @@ public class ServerGamePacketListenerImpl
          }
  
          this.player.teleportSetPosition(destination, relatives);
@@ -62,7 +62,7 @@ index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120
          // Paper start - Sync entity tracker on teleport - riders move with the player now, as on its next tick; their old chunk may stop ticking first
          if (this.player.valid) { // not while changing level: a rider kept by a cancelled dismount is still in the old one
              for (final net.minecraft.world.entity.Entity passenger : this.player.getIndirectPassengers()) {
-@@ -2019,7 +2022,12 @@ public class ServerGamePacketListenerImpl
+@@ -2020,7 +2023,12 @@ public class ServerGamePacketListenerImpl
                      }
  
                      ItemStack itemInHand = this.player.getItemInHand(InteractionHand.MAIN_HAND);
@@ -76,7 +76,7 @@ index dbfe18ad6024ccc0d8f6980162550de6c15f5680..b024f6509615bfffcac1a20f3be84120
                          return;
                      }
  
-@@ -3835,6 +3843,7 @@ public class ServerGamePacketListenerImpl
+@@ -3841,6 +3849,7 @@ public class ServerGamePacketListenerImpl
  
          this.player.setKnownMovement(movement);
          this.receivedMovementThisTick = true;

@@ -42,7 +42,7 @@ index 4b2468f588f5cffc5405dbf17917e5cf71a7c734..1c1e17847bf5320cf44ad0b8c72b17dd
              profiler.pop();
              } // Paper - option to disable ticking
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 8105874e65f626c2a2ff125b2ad5aeeca01841fb..dbfe18ad6024ccc0d8f6980162550de6c15f5680 100644
+index aaca4d008a67afdb5f9e85127313948c399b89fd..a77fbae8f0cf861f1c11440ef2ef721babb61399 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -626,7 +626,7 @@ public class ServerGamePacketListenerImpl
@@ -54,7 +54,7 @@ index 8105874e65f626c2a2ff125b2ad5aeeca01841fb..dbfe18ad6024ccc0d8f6980162550de6
                      !level.areChunksLoadedForMove(this.player.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(this.player.position()))) ||
                          !level.areChunksLoadedForMove(vehicle.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(vehicle.position())))
                  )) {
-@@ -1590,7 +1590,7 @@ public class ServerGamePacketListenerImpl
+@@ -1591,7 +1591,7 @@ public class ServerGamePacketListenerImpl
                          speed = this.player.getAbilities().getWalkingSpeed() * 10f;
                      }
                      // Paper start - Prevent moving into unloaded chunks
@@ -63,7 +63,7 @@ index 8105874e65f626c2a2ff125b2ad5aeeca01841fb..dbfe18ad6024ccc0d8f6980162550de6
                          // Paper start - Add fail move event
                          io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_INTO_UNLOADED_CHUNK,
                              targetX, targetY, targetZ, targetYRot, targetXRot, false);
-@@ -1694,6 +1694,7 @@ public class ServerGamePacketListenerImpl
+@@ -1695,6 +1695,7 @@ public class ServerGamePacketListenerImpl
                          allowMovement = !this.hasNewCollision(level, this.player, oldAABB, newBox);
                      } // else: no collision at all detected, why do we care?
                  }
