@@ -246,7 +246,7 @@ index d9859833c7dc78c212b2d637f84b711a197baf2d..0de9a44f9c740e9c3da0131c21bf8358
      protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
          Containers.updateNeighboursAfterDestroy(state, level, pos);
 diff --git a/net/minecraft/world/level/block/CrafterBlock.java b/net/minecraft/world/level/block/CrafterBlock.java
-index e1724f7c73dbe806e9ff21046c13bf467984f2a9..e698c8d44b5d384294fd39950a6ec40ba6df5779 100644
+index a754b7a66f4df2ec67f32c73e9a2aed7507ef73e..b6c6dedb0ab0b5edf9526649dfbf3e550a32b0fc 100644
 --- a/net/minecraft/world/level/block/CrafterBlock.java
 +++ b/net/minecraft/world/level/block/CrafterBlock.java
 @@ -124,6 +124,14 @@ public class CrafterBlock extends BaseEntityBlock {
@@ -787,7 +787,7 @@ index b6b3dc5411f55830c6f09adb1bfb5b7ee4f5864d..228c15e06e107f47f036db2418967a75
              this.getBlock().affectNeighborsAfterRemoval(this.asState(), level, pos, movedByPiston);
          }
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 49f11156bf4c02b89b2b074b0a315a23ad10aed1..097386d060368cc4ce9eae4d3bcf20e256bc0d13 100644
+index 49f11156bf4c02b89b2b074b0a315a23ad10aed1..8262ec69b180e097327a1c38d26628dd41539ac8 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -407,6 +407,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
@@ -799,12 +799,15 @@ index 49f11156bf4c02b89b2b074b0a315a23ad10aed1..097386d060368cc4ce9eae4d3bcf20e2
          if (blockChanged && oldState.hasBlockEntity() && !state.shouldChangedStateKeepBlockEntity(oldState)) {
              if (!this.level.isClientSide() && sideEffects) {
                  BlockEntity blockEntity = this.level.getBlockEntity(pos);
-@@ -423,6 +425,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -423,6 +425,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              && ((flags & Block.UPDATE_NEIGHBORS) != 0 || movedByPiston)) {
              oldState.affectNeighborsAfterRemoval(serverLevel, pos, movedByPiston);
          }
 +        } else {
-+            oldState.onRemove(this.level, pos, state, movedByPiston);
++            // Leaves - behaviour 1.21.1-
++            if (!(oldState.hasBlockEntity() && state.shouldChangedStateKeepBlockEntity(oldState))) {
++                oldState.onRemove(this.level, pos, state, movedByPiston);
++            }
 +        }
 +        // Leaves end - behaviour 1.21.1-
  

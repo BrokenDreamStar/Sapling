@@ -87,12 +87,14 @@ public class ReplayFile {
         }
 
         ByteBuf buf = Unpooled.buffer();
-        protocol.codec().encode(buf, packet);
+        try {
+            protocol.codec().encode(buf, packet);
 
-        buf.readerIndex(0);
-        byte[] ret = ByteBufUtil.getBytes(buf);
-        buf.release();
-        return ret;
+            buf.readerIndex(0);
+            return ByteBufUtil.getBytes(buf);
+        } finally {
+            buf.release();
+        }
     }
 
     public void saveMarkers(List<ReplayMarker> markers) throws IOException {

@@ -23,7 +23,7 @@ index fa0ea3f5a7e5169726eb30c9b7bac8c4ed88032d..e1ef3025c30210da04aefb42b962f6fd
              this.tickCount = this.updateInterval.nextInterval(this.tickCount);
              this.entity.syncPosition = false;
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 9457b775af4738eaa2d5f134ba7c93396c289ea9..3f6e7ff85cef5b3ac09f3c4cbbe4ee78240c7755 100644
+index 6b0d5b9bf20cd35bb28f89db60b2457523b2a33a..3d2986df1abccf108509356866826b91a0bc3fdc 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -280,6 +280,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -85,7 +85,7 @@ index f207c9d4c48d3cccd2d5624125f8a10479aa61c5..87f997a4b9779e9b3599b7706bfbdd8f
  
      @Override
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 8335ed0dff42b6f7db1ac0169479c68c8002d284..9b48ca9ceb385726213647b6775f15b9f539e567 100644
+index da6ed34f83f68172532461bf7280b1854b1943e9..a38d40da7e667f15029cc66e50b534861237d3cb 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -361,6 +361,7 @@ public abstract class Entity
@@ -96,7 +96,7 @@ index 8335ed0dff42b6f7db1ac0169479c68c8002d284..9b48ca9ceb385726213647b6775f15b9
      // CraftBukkit start
      public boolean persist = true;
      public boolean visibleByDefault = true;
-@@ -4668,6 +4669,7 @@ public abstract class Entity
+@@ -4696,6 +4697,7 @@ public abstract class Entity
  
      public void teleportTo(final double x, final double y, final double z) {
          if (this.level() instanceof ServerLevel) {

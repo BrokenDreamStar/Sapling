@@ -69,10 +69,10 @@ index 94472181457c43426154c554a113009094214ce6..4ccf540e8922f78cb8c98d57f0b7edc8
              }
          }
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 4a85402dd83d0d2e4faca9cf63f934187166fe89..6ad3a6a2d6f8cd111d4556e09d4c4ea6c8d9424c 100644
+index e76263eca205ddf29618b2e4506a4a99933ecfda..b00b10383d7ae513e8080cd266463797690f771f 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1268,7 +1268,7 @@ public abstract class PlayerList {
+@@ -1256,7 +1256,7 @@ public abstract class PlayerList {
          List<ServerPlayer> result = Lists.newArrayList();
  
          for (ServerPlayer player : this.players) {

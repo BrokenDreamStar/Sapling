@@ -5,10 +5,10 @@ Subject: [PATCH] Fix EntityPortalExitEvent logic
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index d3385b24ebe1758fa3ceb2e90776396e7a79f51a..4353a4f5896630dfb6eabbd5977c48e1f69141c2 100644
+index e2cb2cdb7c11de2fd8eebbd55dbd04c4d2268697..700edfeaff2910a85123e4c2b07164c8922d75a6 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4274,19 +4274,21 @@ public abstract class Entity
+@@ -4302,19 +4302,21 @@ public abstract class Entity
                  );
                  event.callEvent();
  

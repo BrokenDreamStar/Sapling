@@ -460,10 +460,10 @@ index fb9b2191b55f36e4743d8ee06e76a6cf612a56e8..de5b2ea33b6757b0466ae4d3e8cbab6b
  
      // Paper start - Option to prevent armor stands from doing entity lookups
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 35c100cf2629ee1496a340fae4dea42a4d282558..8e6788dbb956dadb4dd775336c65edb72efd867b 100644
+index 3469b3c81d46b2cb0841fae881f1946192784eff..b7fdbd0b2421a2a8e8dc7f942584c88a62f7a6ce 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -995,6 +995,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -998,6 +998,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
  
          @Override
          public void tick() {
@@ -474,7 +474,7 @@ index 35c100cf2629ee1496a340fae4dea42a4d282558..8e6788dbb956dadb4dd775336c65edb7
              if (!this.blockEntity.isRemoved() && this.blockEntity.hasLevel()) {
                  BlockPos pos = this.blockEntity.getBlockPos();
                  if (LevelChunk.this.isTicking(pos)) {
-@@ -1034,6 +1038,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -1037,6 +1041,11 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
                      }
                  }
              }
