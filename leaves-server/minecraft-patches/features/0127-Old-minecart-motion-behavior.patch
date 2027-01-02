@@ -13,10 +13,10 @@ As part of: CPCA (https://github.com/liuyuexiaoyu1/carpet_pc_additon)
 Licensed under: MIT (https://mit-license.org)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 79e0f1515cf96b84fda9f3649866321665724cbf..e8ea933ef7fcb874a62dd159927dcb73aa7169ca 100644
+index e50007127d7d1d4ed0ee22b7efefe04887784525..091d8e3d4d391e3eb53b577abdbb3372e023589c 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4408,6 +4408,12 @@ public abstract class Entity
+@@ -4431,6 +4431,12 @@ public abstract class Entity
          // The addition to the teleport transition allows existing callers to this method to not accidentally mutate the entity state.
          if (transition.passengerTeleportationMode() == TeleportTransition.PassengerTeleportationMode.POSITION_RIDER) this.positionRider(passenger);
          // Paper end - reposition entity as rider when teleporting via API call

@@ -784,7 +784,7 @@ index 20098d25832d6b9664c72b207b44cc56965ae0fc..a17816888108dedc9e821d4f3f582bb5
              this.getBlock().affectNeighborsAfterRemoval(this.asState(), level, pos, movedByPiston);
          }
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index e21e935c39195f530888e70985d3bca2b1e7816a..8f0a4991dae55b3a14b9cea8a499d4a5b14872ac 100644
+index e21e935c39195f530888e70985d3bca2b1e7816a..e8c27e043ff0d6f8107b0ea32da4889d6f7ea87d 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -388,6 +388,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
@@ -796,12 +796,15 @@ index e21e935c39195f530888e70985d3bca2b1e7816a..8f0a4991dae55b3a14b9cea8a499d4a5
          if (blockChanged && oldState.hasBlockEntity() && !state.shouldChangedStateKeepBlockEntity(oldState)) {
              if (!this.level.isClientSide() && sideEffects) {
                  BlockEntity blockEntity = this.level.getBlockEntity(pos);
-@@ -404,6 +406,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -404,6 +406,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              && ((flags & Block.UPDATE_NEIGHBORS) != 0 || movedByPiston)) {
              oldState.affectNeighborsAfterRemoval(serverLevel, pos, movedByPiston);
          }
 +        } else {
-+            oldState.onRemove(this.level, pos, state, movedByPiston);
++            // Leaves - behaviour 1.21.1-
++            if (!(oldState.hasBlockEntity() && state.shouldChangedStateKeepBlockEntity(oldState))) {
++                oldState.onRemove(this.level, pos, state, movedByPiston);
++            }
 +        }
 +        // Leaves end - behaviour 1.21.1-
  

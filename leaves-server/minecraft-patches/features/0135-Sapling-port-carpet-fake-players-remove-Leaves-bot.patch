@@ -219,7 +219,7 @@ index ab2fa59c2d3856f0d71833ce2f882bc504fd6999..160e4a1bd6884a5808644570cbb86ed3
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 57e0c3b351e70bd7d954d727ca81933ad03508ce..787c9c636d161e9457abf6481532d280c604c31c 100644
+index 147dd0abba06fc0cc104fc0e161653522a48cf90..1e676603277d465d7180721801afe3f4c2f77ae0 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -215,6 +215,7 @@ import org.jspecify.annotations.Nullable;
@@ -292,7 +292,7 @@ index 3f11fabc3a9beb8942f5f26236dc0bbca3605a18..c531d9fcc720010986ce7e97d4d6bb48
          boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
          CachedUserNameToIdResolver.GameProfileInfo profileInfo = this.profilesByName.get(userName);
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9beaf8b9be9 100644
+index 054b77ac71383bfbcb57ed24295958b8b0e8f4fe..f524bff3dd7a1b609e69a476a07b13972604c540 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -212,19 +212,6 @@ public abstract class PlayerList {
@@ -374,7 +374,7 @@ index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9be
          this.server.invalidateConsoleCommandData(); // Paper - Console command view
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
          UUID uuid = player.getUUID();
-@@ -910,11 +889,6 @@ public abstract class PlayerList {
+@@ -898,11 +877,6 @@ public abstract class PlayerList {
              respawnReason
          ).callEvent();
          // Paper end
@@ -386,7 +386,7 @@ index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9be
  
          return player;
      }
-@@ -1017,16 +991,11 @@ public abstract class PlayerList {
+@@ -1005,16 +979,11 @@ public abstract class PlayerList {
      }
  
      public String[] getPlayerNamesArray() {
@@ -406,7 +406,7 @@ index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9be
  
          return names;
      }
-@@ -1134,14 +1103,7 @@ public abstract class PlayerList {
+@@ -1122,14 +1091,7 @@ public abstract class PlayerList {
      }
  
      public @Nullable ServerPlayer getPlayerByName(String name) {
@@ -422,7 +422,7 @@ index 8f7b2a0521743d56d13828443f7ef26f5672d6fc..842152a53233f3adddb9ecb80f6bd9be
      }
  
      public void broadcast(
-@@ -1471,13 +1433,7 @@ public abstract class PlayerList {
+@@ -1459,13 +1421,7 @@ public abstract class PlayerList {
      }
  
      public @Nullable ServerPlayer getPlayer(final UUID uuid) {
@@ -485,7 +485,7 @@ index fbd04bd1e21fe5930ad02b7527a72281b5784b3a..b3e652b2a395841091e27912cf7727ea
      }
  }
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index e8ea933ef7fcb874a62dd159927dcb73aa7169ca..95343deac6e285eac1cebdc466dd149077be9049 100644
+index 091d8e3d4d391e3eb53b577abdbb3372e023589c..2b0044e1f36d64693b94d2865a9c9373247a1851 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -1461,7 +1461,7 @@ public abstract class Entity

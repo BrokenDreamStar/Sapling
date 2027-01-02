@@ -5,52 +5,41 @@ Subject: [PATCH] Return nether portal fix
 
 This patch is powered by NetherPortalFix(https://github.com/TwelveIterationMods/NetherPortalFix)
 
-diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 3597c5e762dc507c98be7f6d27fac9cb04477b1d..e9988ef3ab73889b339d8fb9525d5d2a326f1e21 100644
---- a/net/minecraft/server/level/ServerPlayer.java
-+++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1694,6 +1694,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
-         org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
-         this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
-         // CraftBukkit end
-+                // Leaves start - nether portal fix
-+                if (org.leavesmc.leaves.LeavesConfig.modify.netherPortalFix) {
-+                    final net.minecraft.resources.ResourceKey<Level> fromDim = oldLevel.dimension();
-+                    final net.minecraft.resources.ResourceKey<Level> toDim = this.level().dimension();
-+                    if ((fromDim == Level.OVERWORLD && toDim == Level.NETHER) || (fromDim == Level.NETHER && toDim == Level.OVERWORLD)) {
-+                        BlockPos fromPortal = org.leavesmc.leaves.util.ReturnPortalManager.findPortalAt(this, fromDim, this.lastPos);
-+                        BlockPos toPos = this.blockPosition();
-+                        if (fromPortal != null) {
-+                            org.leavesmc.leaves.util.ReturnPortalManager.storeReturnPortal(this, toDim, toPos, fromPortal);
-+                        }
-+                    }
-+                }
-+                // Leaves end - nether portal fix
-         // Paper start - Reset shield blocking on dimension change
-         if (this.isBlocking()) {
-             this.stopUsingItem();
-diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 44752034e00259370e8509452bdf189d13ae724e..6b735c997ee7ba464409487ad21bb71eb4a4ebc5 100644
---- a/net/minecraft/server/players/PlayerList.java
-+++ b/net/minecraft/server/players/PlayerList.java
-@@ -716,6 +716,18 @@ public abstract class PlayerList {
-         // It's possible for respawn to be in a diff dimension
-         if (fromLevel != level) {
-             new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), fromLevel.getWorld()).callEvent();
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 132694aa9a3e4f00ee7331812824d74a53b3e28b..c0039a45306a572565b3ceff5417ee528a326cda 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -3708,7 +3708,30 @@ public abstract class Entity
+     public void teleportToPortalDestination(final ServerLevel level, final TeleportTransition teleportTransition) {
+         ServerLevel newLevel = teleportTransition.newLevel();
+         if (level.isAllowedToEnterPortal(newLevel) && (newLevel.dimension() == level.dimension() || this.canTeleport(level, newLevel))) {
+-            this.teleport(teleportTransition);
 +            // Leaves start - nether portal fix
-+            if (org.leavesmc.leaves.LeavesConfig.modify.netherPortalFix) {
-+                final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDim = fromLevel.dimension();
-+                final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> toDim = level.dimension();
-+                if ((fromDim == net.minecraft.world.level.Level.OVERWORLD && toDim == net.minecraft.world.level.Level.NETHER) || (fromDim == net.minecraft.world.level.Level.NETHER && toDim == net.minecraft.world.level.Level.OVERWORLD)) {
-+                    net.minecraft.core.BlockPos fromPortal = org.leavesmc.leaves.util.ReturnPortalManager.findPortalAt(player, fromDim, player.lastPos);
-+                    if (fromPortal != null) {
-+                        org.leavesmc.leaves.util.ReturnPortalManager.storeReturnPortal(player, toDim, player.blockPosition(), fromPortal);
++            net.minecraft.core.BlockPos returnFromPortal = null;
++            net.minecraft.resources.ResourceKey<Level> returnFromDim = null;
++            if (org.leavesmc.leaves.LeavesConfig.modify.netherPortalFix
++                && this instanceof net.minecraft.server.level.ServerPlayer player
++                && (this.portalProcess == null || this.portalProcess.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL))) {
++                net.minecraft.resources.ResourceKey<Level> fromDim = level.dimension();
++                net.minecraft.resources.ResourceKey<Level> toDim = newLevel.dimension();
++                if ((fromDim == Level.OVERWORLD && toDim == Level.NETHER) || (fromDim == Level.NETHER && toDim == Level.OVERWORLD)) {
++                    net.minecraft.core.BlockPos searchPos = this.portalProcess != null ? this.portalProcess.getEntryPosition() : (player.lastPos != null ? player.lastPos : player.blockPosition());
++                    if (searchPos != null) {
++                        returnFromPortal = org.leavesmc.leaves.util.ReturnPortalManager.findPortalAt(player, fromDim, searchPos);
++                        returnFromDim = fromDim;
 +                    }
 +                }
 +            }
++            Entity teleported = this.teleport(teleportTransition);
++            if (returnFromPortal != null && teleported instanceof net.minecraft.server.level.ServerPlayer teleportedPlayer) {
++                net.minecraft.resources.ResourceKey<Level> actualToDim = teleportedPlayer.level().dimension();
++                if ((returnFromDim == Level.OVERWORLD && actualToDim == Level.NETHER) || (returnFromDim == Level.NETHER && actualToDim == Level.OVERWORLD)) {
++                    org.leavesmc.leaves.util.ReturnPortalManager.storeReturnPortal(teleportedPlayer, actualToDim, teleportedPlayer.blockPosition(), returnFromPortal);
++                }
++            }
 +            // Leaves end - nether portal fix
-             player.triggerDimensionChangeTriggers(level);
          }
+     }
  
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
 index 4c46d3a6c6319556a59878221ccb80c6ec1d9b65..16d191e04234217f247137507a49711cb012d8f2 100644

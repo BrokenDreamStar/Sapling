@@ -85,10 +85,10 @@ index b2240fd3f5ace03168fd679932675a72c09e81d7..8642c4e7d76b715631d02d844648331a
              org.bukkit.entity.Player sender = (org.bukkit.entity.Player) source.getBukkitSender();
              playersTemp = playersTemp.stream().filter((ep) -> sender.canSee(ep.getBukkitEntity())).collect(java.util.stream.Collectors.toList());
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 0c3bbe8afbbdfcf66fb3731cfbd9845bdd91bd18..36b328bb9d02d4b1e2d42b7c661b945c4856db44 100644
+index 5c8b044e94905ae645313fe4449989bccfcd1fab..6409ea503dc93c3a30ebe32154b4aa3e3854f0d5 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1065,7 +1065,7 @@ public abstract class PlayerList {
+@@ -1053,7 +1053,7 @@ public abstract class PlayerList {
  
      // Paper start - whitelist verify event / login event
      public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
@@ -97,7 +97,7 @@ index 0c3bbe8afbbdfcf66fb3731cfbd9845bdd91bd18..36b328bb9d02d4b1e2d42b7c661b945c
          final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
              new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
              io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-@@ -1229,6 +1229,35 @@ public abstract class PlayerList {
+@@ -1217,6 +1217,35 @@ public abstract class PlayerList {
          return this.players.size();
      }
  

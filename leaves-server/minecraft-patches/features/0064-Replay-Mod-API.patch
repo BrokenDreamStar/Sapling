@@ -331,7 +331,7 @@ index 1c1e17847bf5320cf44ad0b8c72b17ddb5e56f70..027e4bc35f4d443c4b479461de66bb45
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index b8915c3d1489183ba3a33c0eb60115b58383442c..0ec5ff9da2798370dbb5807340176d785865870b 100644
+index 75ed2ce816e15b22517f7bb501363960609726fe..85a03979b176b5509f99a6bac2a05b910cd1ad93 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -986,7 +986,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -344,7 +344,7 @@ index b8915c3d1489183ba3a33c0eb60115b58383442c..0ec5ff9da2798370dbb5807340176d78
          if (this.subscribedMaps.isEmpty()) {
              return;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..5447dcebb8b3c13c5bcd62f4e3db351b17e543e8 100644
+index 44752034e00259370e8509452bdf189d13ae724e..996cb8ba85ba343ed1257a4b3564c8e2d6e604b1 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -130,6 +130,7 @@ public abstract class PlayerList {
@@ -551,7 +551,7 @@ index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..5447dcebb8b3c13c5bcd62f4e3db351b
          this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
          this.server.invalidateConsoleCommandData(); // Paper - Console command view
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
-@@ -848,14 +1010,14 @@ public abstract class PlayerList {
+@@ -836,14 +998,14 @@ public abstract class PlayerList {
      }
  
      public String[] getPlayerNamesArray() {
@@ -571,7 +571,7 @@ index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..5447dcebb8b3c13c5bcd62f4e3db351b
          }
          // Leaves end - fakeplayer support
  
-@@ -922,7 +1084,7 @@ public abstract class PlayerList {
+@@ -910,7 +1072,7 @@ public abstract class PlayerList {
  
      // Paper start - whitelist verify event / login event
      public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
@@ -580,7 +580,16 @@ index 6b735c997ee7ba464409487ad21bb71eb4a4ebc5..5447dcebb8b3c13c5bcd62f4e3db351b
          final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
              new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
              io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-@@ -1336,7 +1498,7 @@ public abstract class PlayerList {
+@@ -1000,7 +1162,7 @@ public abstract class PlayerList {
+         // Paper start - Incremental chunk and player saving
+             int numSaved = 0;
+             final long now = MinecraftServer.currentTick;
+-            for (final ServerPlayer player : this.players) {
++            for (final ServerPlayer player : this.realPlayers) { // Leaves - skip photographer
+             if (interval == -1 || now - player.lastSave >= interval) {
+                 this.save(player);
+                 if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.maxPerTick()) {
+@@ -1324,7 +1486,7 @@ public abstract class PlayerList {
          // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
          //     playerAdvancements.reload(this.server.getAdvancements());
          // }

@@ -5,7 +5,7 @@ Subject: [PATCH] Allow Inf NaN values in entity motions
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 48ef827ea82c6480098cfd56809f46844b97665c..71d6631cde8928c471a6bc086821fab3d19428c7 100644
+index d7e8b3c5fc11eb7bd1eae583369e291b85796440..e50007127d7d1d4ed0ee22b7efefe04887784525 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -2531,7 +2531,7 @@ public abstract class Entity
@@ -49,7 +49,7 @@ index 48ef827ea82c6480098cfd56809f46844b97665c..71d6631cde8928c471a6bc086821fab3
              // CraftBukkit end
              output.store("Rotation", Vec2.CODEC, new Vec2(this.getYRot(), this.getXRot()));
              output.putDouble("fall_distance", this.fallDistance);
-@@ -5155,7 +5159,7 @@ public abstract class Entity
+@@ -5178,7 +5182,7 @@ public abstract class Entity
      }
  
      public void setDeltaMovement(final Vec3 deltaMovement) {
@@ -58,7 +58,7 @@ index 48ef827ea82c6480098cfd56809f46844b97665c..71d6631cde8928c471a6bc086821fab3
              synchronized (this.posLock) { // Paper - detailed watchdog information
              this.deltaMovement = deltaMovement;
              } // Paper - detailed watchdog information
-@@ -5163,7 +5167,7 @@ public abstract class Entity
+@@ -5186,7 +5190,7 @@ public abstract class Entity
      }
  
      public void addDeltaMovement(final Vec3 momentum) {
@@ -67,7 +67,7 @@ index 48ef827ea82c6480098cfd56809f46844b97665c..71d6631cde8928c471a6bc086821fab3
              this.setDeltaMovement(this.getDeltaMovement().add(momentum));
          }
      }
-@@ -5392,7 +5396,7 @@ public abstract class Entity
+@@ -5415,7 +5419,7 @@ public abstract class Entity
      }
  
      public void setYRot(final float yRot) {
@@ -76,7 +76,7 @@ index 48ef827ea82c6480098cfd56809f46844b97665c..71d6631cde8928c471a6bc086821fab3
              DevUtil.logAndPauseIfInIde("Invalid entity rotation: " + yRot + ", discarding.");
          } else {
              this.yRot = yRot;
-@@ -5404,7 +5408,7 @@ public abstract class Entity
+@@ -5427,7 +5431,7 @@ public abstract class Entity
      }
  
      public void setXRot(final float xRot) {

@@ -111,7 +111,7 @@ index 99449ab429ce545cf8f6f72bd1baad83b1461365..b3585aee0393142366e583fc2c8fb207
  
      int getContainerSize();
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 4e116d72f63b4e5417c393191114f0fc61fa45fe..322bcefb5ac919f22c47c1fdfa419645833b42f0 100644
+index b0f782960d89f7ed9ceb64612c85bddcad841e6e..d7e8b3c5fc11eb7bd1eae583369e291b85796440 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -321,7 +321,7 @@ public abstract class Entity
@@ -123,7 +123,7 @@ index 4e116d72f63b4e5417c393191114f0fc61fa45fe..322bcefb5ac919f22c47c1fdfa419645
      private final VecDeltaCodec packetPositionCodec = new VecDeltaCodec();
      public boolean needsSync;
      public boolean syncPosition;
-@@ -5312,6 +5312,19 @@ public abstract class Entity
+@@ -5335,6 +5335,19 @@ public abstract class Entity
              this.setBoundingBox(this.makeBoundingBox());
          }
          // Paper end - Block invalid positions and bounding box
@@ -2494,10 +2494,10 @@ index a17816888108dedc9e821d4f3f582bb5adf20a97..da0bf5da2744b2b97ea3d3599f343510
      }
  
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 6c6e64b076f61c295b55ddb6fbb9e758ed999fe0..d91fb91123b937b47c7dd122b5726c2bca713b31 100644
+index 4640aa95b82bddb4d2bac4bd314ea0a3be909c53..9dda1473b324dc8ef5951ccc2cacfee326aed904 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -901,10 +901,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -904,10 +904,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              this.tickersInLevel.compute(blockEntity.getBlockPos(), (blockPos, existingTicker) -> {
                  TickingBlockEntity actualTicker = this.createTicker(blockEntity, ticker);
                  if (existingTicker != null) {
@@ -2510,7 +2510,7 @@ index 6c6e64b076f61c295b55ddb6fbb9e758ed999fe0..d91fb91123b937b47c7dd122b5726c2b
                      this.level.addBlockEntityTicker(result);
                      return result;
                  } else {
-@@ -1003,14 +1005,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -1006,14 +1008,14 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          void run(LevelChunk levelChunk);
      }
  

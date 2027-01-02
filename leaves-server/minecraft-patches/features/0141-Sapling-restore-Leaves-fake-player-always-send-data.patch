@@ -38,7 +38,7 @@ index 24453f538d5ab0194e11fc7e7a2e574034405237..c87b99ccb88c22021f46bebcdbdbfe7a
          }
  
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 787c9c636d161e9457abf6481532d280c604c31c..7c9322f315c48ba17a5d6f2cabd071c028b03fdc 100644
+index 1e676603277d465d7180721801afe3f4c2f77ae0..1cab8b6d478c6d1b1752ea14069234c2f205c406 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -1714,6 +1714,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -56,7 +56,7 @@ index 787c9c636d161e9457abf6481532d280c604c31c..7c9322f315c48ba17a5d6f2cabd071c0
          org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
          this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 0e365e16e855f6c7383f00111a2a13f13209e181..97a6e7dc0b86209a80e4e46025106d2d74c384c0 100644
+index 06ea8cbeac7b9e4e00b5e391fbac6af92bbc1128..0db1e3b6648a724b4c32f3c21fd616f618c18fee 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -235,6 +235,7 @@ public abstract class PlayerList {
@@ -75,7 +75,7 @@ index 0e365e16e855f6c7383f00111a2a13f13209e181..97a6e7dc0b86209a80e4e46025106d2d
          // CraftBukkit end
  
          //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
-@@ -933,6 +935,13 @@ public abstract class PlayerList {
+@@ -921,6 +923,13 @@ public abstract class PlayerList {
              respawnReason
          ).callEvent();
          // Paper end

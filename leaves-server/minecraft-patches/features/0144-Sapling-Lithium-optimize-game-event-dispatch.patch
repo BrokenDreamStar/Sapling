@@ -38,7 +38,7 @@ index ff283458cf675d55135b2e45180904f4d9264b6c..b952f1e5c44d5756ac09ac5f6c1fac6e
      protected final Raids raids;
      private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 5afaf5715493999f7d3fd225c8b21ffc6153396e..b8de113ce27b1a50d37de5e32fc06db1ce9706ba 100644
+index 1029461385f4302414605f58fe8e246632b46b28..1b88cd344044c9ec0a34d2e119c95a50ef3ad7db 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -88,7 +88,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
@@ -95,7 +95,7 @@ index 5afaf5715493999f7d3fd225c8b21ffc6153396e..b8de113ce27b1a50d37de5e32fc06db1
      // Paper start - Perf: Reduce instructions and provide final method
      @Override
      public BlockState getBlockState(final int x, final int y, final int z) {
-@@ -591,18 +610,26 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -594,18 +613,26 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
      }
  
      private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
