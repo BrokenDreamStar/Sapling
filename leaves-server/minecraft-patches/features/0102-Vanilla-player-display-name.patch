@@ -5,10 +5,10 @@ Subject: [PATCH] Vanilla player display name
 
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 268fcb99a147b4f849dd43e1fd28be0170343217..685cc30278abb2d9b356c20fdb2415120e3f0346 100644
+index 1d7fc58289786ebbfeb9a72fb7cd8f1478c3fa91..f38e51406414352cb0637025a8c52f0d02cbd527 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -494,7 +494,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -507,7 +507,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.object = null;
          // CraftBukkit start
          this.displayName = this.getScoreboardName();

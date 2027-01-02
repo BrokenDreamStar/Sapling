@@ -112,10 +112,10 @@ index 3408c65183c3d188a0b05bc2b8680a8a7ba72229..791a7d2632e41c62c8e3fc8bde2f4f63
      }
  
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 5c0073b9d7759877ad28b5ebbb32ac33db37a67c..e1148e6d5f0e7862af9208f679ade391f54ae01a 100644
+index 9de50e773419a365319f1f8d5ad1f6c7c2dd3860..002f3912cf92d8ea78e924262731a6bc32d346f2 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -316,10 +316,25 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -323,10 +323,25 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      }
  
      public void send(final Packet<?> packet) {

@@ -23,7 +23,7 @@ index fa0ea3f5a7e5169726eb30c9b7bac8c4ed88032d..e1ef3025c30210da04aefb42b962f6fd
              this.tickCount = this.updateInterval.nextInterval(this.tickCount);
              this.entity.syncPosition = false;
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 6c964b1c1ef333bfa8782dc50f9bb8dc2f5d97d3..c478f458b8eed1f5b468b34d27df2dc4764dd042 100644
+index 9457b775af4738eaa2d5f134ba7c93396c289ea9..3f6e7ff85cef5b3ac09f3c4cbbe4ee78240c7755 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -280,6 +280,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -35,7 +35,7 @@ index 6c964b1c1ef333bfa8782dc50f9bb8dc2f5d97d3..c478f458b8eed1f5b468b34d27df2dc4
      private final Set<ThrownEnderpearl> enderPearls = new HashSet<>();
      private boolean postEffectsDirty = true;
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd29c803ca7 100644
+index f207c9d4c48d3cccd2d5624125f8a10479aa61c5..87f997a4b9779e9b3599b7706bfbdd8fda602bf6 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -398,6 +398,7 @@ public class ServerGamePacketListenerImpl
@@ -46,7 +46,7 @@ index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd2
          this.tickCount++;
          this.knownMovePacketCount = this.receivedMovePacketCount;
          if (this.clientIsFloating && !this.player.isSleeping() && !this.player.isPassenger() && !this.player.isDeadOrDying()) {
-@@ -1528,6 +1529,7 @@ public class ServerGamePacketListenerImpl
+@@ -1532,6 +1533,7 @@ public class ServerGamePacketListenerImpl
          float targetXRot = Mth.wrapDegrees(requestedXRot);
          if (this.player.isPassenger()) {
              this.player.absSnapTo(this.player.getX(), this.player.getY(), this.player.getZ(), targetYRot, targetXRot);
@@ -54,7 +54,7 @@ index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd2
              this.player.level().getChunkSource().move(this.player);
              this.allowedPlayerTicks = 20; // CraftBukkit
          } else {
-@@ -1986,6 +1988,7 @@ public class ServerGamePacketListenerImpl
+@@ -1992,6 +1994,7 @@ public class ServerGamePacketListenerImpl
          }
  
          this.player.teleportSetPosition(destination, relatives);
@@ -62,7 +62,7 @@ index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd2
          this.awaitingPositionFromClient = this.player.position();
          // CraftBukkit start - update last location
          this.lastPosX = this.awaitingPositionFromClient.x;
-@@ -2011,7 +2014,12 @@ public class ServerGamePacketListenerImpl
+@@ -2017,7 +2020,12 @@ public class ServerGamePacketListenerImpl
                          return;
                      } else {
                          ItemStack itemInHand = this.player.getItemInHand(InteractionHand.MAIN_HAND);
@@ -76,7 +76,7 @@ index 6b658d965d6687d86f2999994fba2580ee3fcda5..f6546248ef5f32c043bc77df7699ddd2
                              return;
                          }
  
-@@ -3823,6 +3831,7 @@ public class ServerGamePacketListenerImpl
+@@ -3833,6 +3841,7 @@ public class ServerGamePacketListenerImpl
  
          this.player.setKnownMovement(movement);
          this.receivedMovementThisTick = true;

@@ -38,10 +38,10 @@ index 500bca62c9501ea981de3c7ba2a7e8e6202ea1c0..5837e6922c9834f456600f3011151d00
          }
  
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index da2a5b5d8e9eb0471ff3d6f46a2f2fa0a51533da..6c964b1c1ef333bfa8782dc50f9bb8dc2f5d97d3 100644
+index 69342d5b9740d01757b1e22d06e6c87b3034f658..9457b775af4738eaa2d5f134ba7c93396c289ea9 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1654,6 +1654,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1667,6 +1667,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;
          this.teleportSpectators(transition, oldLevel);

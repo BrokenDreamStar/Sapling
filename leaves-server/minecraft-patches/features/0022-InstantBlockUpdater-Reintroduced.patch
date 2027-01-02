@@ -30,7 +30,7 @@ index aa82e36388339d7d74a3e9d22dafd3f65e063d89..ba7e6c802e011a5289eec26dcf1d97a1
          this.debugSynchronizers.tick(this.server.debugSubscribers());
          profiler.pop();
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index ab49bb83b51a3ac210f4c51ec48c11036912149e..b1b6a3b417255eb534aafc7a6da86b8e18e88bfc 100644
+index e5993a8df9efea1f1ace9fa6278e102254ab4fa9..3347fa19b188cee8af622d981d7737130e51c60f 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -118,7 +118,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
@@ -42,7 +42,7 @@ index ab49bb83b51a3ac210f4c51ec48c11036912149e..b1b6a3b417255eb534aafc7a6da86b8e
      private final List<TickingBlockEntity> pendingBlockEntityTickers = Lists.newArrayList();
      private boolean tickingBlockEntities;
      protected final Thread thread;
-@@ -867,7 +867,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -872,7 +872,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          this.thread = Thread.currentThread();
          this.biomeManager = new BiomeManager(this, biomeZoomSeed);
          this.isDebug = isDebug;

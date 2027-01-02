@@ -67,10 +67,10 @@ index ba7e6c802e011a5289eec26dcf1d97a1b78ba65d..3fe777b52765c7bdd98da63115299d75
                                              if (throwable instanceof ThreadDeath) throw throwable; // Paper
                                              // Paper start - Prevent block entity and entity crashes
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index a433eb82820a5c74fd782c300769f1c5814a3341..43dbd1219295f3a53035c173dc636b387410077f 100644
+index 56f328b98875eee92acf1be171e48b27b42ed429..5ce6c0a12eb6c161b66a72f846c6fc3b9640607a 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -910,6 +910,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -923,6 +923,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
                  ((org.bukkit.craftbukkit.CraftWorldBorder) this.getBukkitEntity().getWorldBorder()).getHandle().tick();
              }
              // CraftBukkit end

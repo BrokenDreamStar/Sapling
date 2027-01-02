@@ -5,10 +5,10 @@ Subject: [PATCH] Placing locked hopper no longer send NC updates
 
 
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index c7e6640eecc1c7c46892efdeaead9487b51647a9..71f2be682771865c01a9cac8142284d70a4134f4 100644
+index 29b06f7636aa383fc3eb3afd4e66f0ae306e2cf6..869511480f38d02fac54a08e8a9dfd20983575fe 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1173,7 +1173,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1178,7 +1178,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
              }
  
              if ((updateFlags & Block.UPDATE_NEIGHBORS) != 0) {

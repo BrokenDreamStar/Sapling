@@ -18,10 +18,10 @@ index 4698e90f409ea19368dc6ccaf501abfe3da5af9f..39a8665117a1e248e154821e540db15c
          if (SharedConstants.DEBUG_BLOCK_BREAK) {
              LOGGER.info("server broke {} {} -> {}", pos, adjustedState, this.level.getBlockState(pos));
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index b1b6a3b417255eb534aafc7a6da86b8e18e88bfc..c7e6640eecc1c7c46892efdeaead9487b51647a9 100644
+index 3347fa19b188cee8af622d981d7737130e51c60f..29b06f7636aa383fc3eb3afd4e66f0ae306e2cf6 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1052,7 +1052,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1057,7 +1057,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      }
  
      @Override
@@ -35,7 +35,7 @@ index b1b6a3b417255eb534aafc7a6da86b8e18e88bfc..c7e6640eecc1c7c46892efdeaead9487
          // CraftBukkit start - tree generation
          if (this.captureTreeGeneration) {
              // Paper start - Protect Bedrock and End Portal/Frames from being destroyed
-@@ -1153,6 +1158,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1158,6 +1163,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
      // CraftBukkit start - Split off from above in order to directly send client and physic updates
      public void notifyAndUpdatePhysics(BlockPos pos, LevelChunk chunk, BlockState oldState, BlockState blockState, BlockState newState, @Block.UpdateFlags int updateFlags, int updateLimit) {
@@ -47,7 +47,7 @@ index b1b6a3b417255eb534aafc7a6da86b8e18e88bfc..c7e6640eecc1c7c46892efdeaead9487
          if (newState == blockState) {
              if (oldState != newState) {
                  this.setBlocksDirty(pos, oldState, newState);
-@@ -1171,6 +1181,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1176,6 +1186,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
              if ((updateFlags & Block.UPDATE_KNOWN_SHAPE) == 0 && updateLimit > 0) {
                  int neighbourUpdateFlags = updateFlags & ~(Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_NEIGHBORS);

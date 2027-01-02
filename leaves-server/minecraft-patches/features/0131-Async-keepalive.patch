@@ -5,7 +5,7 @@ Subject: [PATCH] Async keepalive
 
 
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index e1148e6d5f0e7862af9208f679ade391f54ae01a..00f0d4fb0de31c526a8f8f0c4aba81181209f904 100644
+index 002f3912cf92d8ea78e924262731a6bc32d346f2..21f9be33f8f2c84226a9a1f186a92aff84076def 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 @@ -46,6 +46,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
@@ -33,7 +33,7 @@ index e1148e6d5f0e7862af9208f679ade391f54ae01a..00f0d4fb0de31c526a8f8f0c4aba8118
          if (this.isSingleplayerOwner()) {
              LOGGER.info("Stopping singleplayer server as player logged out");
              this.server.halt(false);
-@@ -103,6 +107,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -110,6 +114,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
  
      @Override
      public void handleKeepAlive(final ServerboundKeepAlivePacket packet) {
@@ -47,7 +47,7 @@ index e1148e6d5f0e7862af9208f679ade391f54ae01a..00f0d4fb0de31c526a8f8f0c4aba8118
          // Paper start - improve keepalives
          long now = System.nanoTime();
          io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
-@@ -134,6 +145,28 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -141,6 +152,28 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          // Paper end - improve keepalives
      }
  
@@ -76,7 +76,7 @@ index e1148e6d5f0e7862af9208f679ade391f54ae01a..00f0d4fb0de31c526a8f8f0c4aba8118
      @Override
      public void handlePong(final ServerboundPongPacket serverboundPongPacket) {
      }
-@@ -271,6 +304,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -278,6 +311,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      protected void keepConnectionAlive() {
          Profiler.get().push("keepAlive");
          long now = Util.getMillis();
@@ -90,7 +90,7 @@ index e1148e6d5f0e7862af9208f679ade391f54ae01a..00f0d4fb0de31c526a8f8f0c4aba8118
          // Paper start - improve keepalives
          if (this.checkIfClosed(now)) {
              long currTime = System.nanoTime();
-@@ -294,6 +334,29 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -301,6 +341,29 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          Profiler.get().pop();
      }
  

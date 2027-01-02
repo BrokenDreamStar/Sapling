@@ -414,10 +414,10 @@ index de77329bae05f8e67d6e7536e51e617c128fdea1..3f1003c1ab073dfc12fd6669fdb05a98
  
      public void tickThunder(final LevelChunk chunk) {
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 563b3d2d30cc392eee498908f398a9ebc0e9e475..a9cfeb9725093988199adb95fb7460d63d7b6e40 100644
+index fb9b2191b55f36e4743d8ee06e76a6cf612a56e8..de5b2ea33b6757b0466ae4d3e8cbab6bad9cfc4c 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1520,6 +1520,10 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1525,6 +1525,10 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      }
  
      public void tickBlockEntities() {
@@ -428,7 +428,7 @@ index 563b3d2d30cc392eee498908f398a9ebc0e9e475..a9cfeb9725093988199adb95fb7460d6
          this.tickingBlockEntities = true;
          if (!this.pendingBlockEntityTickers.isEmpty()) {
              this.blockEntityTickers.addAll(this.pendingBlockEntityTickers);
-@@ -1550,9 +1554,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1555,9 +1559,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
          this.blockEntityTickers.removeAll(toRemove); // Paper - Fix MC-117075 use removeAll
          this.tickingBlockEntities = false;
@@ -447,7 +447,7 @@ index 563b3d2d30cc392eee498908f398a9ebc0e9e475..a9cfeb9725093988199adb95fb7460d6
          try {
              tick.accept(entity);
          } catch (Throwable t) {
-@@ -1564,6 +1577,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1569,6 +1582,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
              // Paper end - Prevent block entity and entity crashes
          }
          this.moonrise$midTickTasks(); // Paper - rewrite chunk system

@@ -448,10 +448,10 @@ index 8e681572bc72fc9838102926a561640d4ce699ad..75689c3d462d697440e2c6e6afd0880c
 +    // Leaves end - Lithium Sleeping Block Entity
  }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 71f2be682771865c01a9cac8142284d70a4134f4..c4829e8272ca456fb5d26994bc7954d3186b9414 100644
+index 869511480f38d02fac54a08e8a9dfd20983575fe..12178686aca7fd585eaba204ef637e7fbcf591eb 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1187,6 +1187,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1192,6 +1192,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
                  int neighbourUpdateFlags = updateFlags & ~(Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_NEIGHBORS);
                  // Leaves start - no block update
                  if (org.leavesmc.leaves.command.leaves.subcommands.BlockUpdateCommand.isNoBlockUpdate()) {
@@ -459,7 +459,7 @@ index 71f2be682771865c01a9cac8142284d70a4134f4..c4829e8272ca456fb5d26994bc7954d3
                      this.updatePOIOnBlockStateChange(pos, oldState, newState);
                      return;
                  }
-@@ -1530,7 +1531,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1535,7 +1536,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper end - Fix MC-117075 use removeAll
              if (ticker.isRemoved()) {
                  toRemove.add(ticker); // Paper - Fix MC-117075 use removeAll
@@ -468,7 +468,7 @@ index 71f2be682771865c01a9cac8142284d70a4134f4..c4829e8272ca456fb5d26994bc7954d3
                  ticker.tick();
                  // Paper start - rewrite chunk system
                  if ((++tickedEntities & 7) == 0) {
-@@ -1586,6 +1587,27 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1591,6 +1592,27 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          return this.shouldTickBlocksAt(ChunkPos.pack(pos));
      }
  
@@ -1428,7 +1428,7 @@ index c669d0ad531fc43bb7799bd011ed73ccf7b6244a..80614ca6a6207278bc91b7f5a402bb08
 +    // Leaves end - Lithium Sleeping Block Entity
  }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 2fd939906179c412461599b4875605181130c31b..00860b1c5a11bee62dc287f24521c990bff7fdc8 100644
+index 35b4569806b74c96b2617ad0fcceb587e9e1fb4b..c9ac4a549eff37e7f0c535418f3b75332b26be91 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -27,8 +27,29 @@ import net.minecraft.world.level.storage.ValueInput;

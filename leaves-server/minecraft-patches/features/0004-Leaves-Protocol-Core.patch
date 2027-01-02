@@ -46,7 +46,7 @@ index aceab5b5bf5b2a2a484c6e75dbf3f5d59e9df3f9..2c2d46121c3f8c5a84c904d26819f399
              tickable.run();
          }
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 5dbb2849f32ac3418f8fdf76c04022d7e9dc165b..5c0073b9d7759877ad28b5ebbb32ac33db37a67c 100644
+index 7647a7206d67ac5828feede4e18486598ebe35c0..9de50e773419a365319f1f8d5ad1f6c7c2dd3860 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 @@ -57,6 +57,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
@@ -65,7 +65,7 @@ index 5dbb2849f32ac3418f8fdf76c04022d7e9dc165b..5c0073b9d7759877ad28b5ebbb32ac33
      }
  
      // Paper start - configuration phase API
-@@ -143,6 +145,18 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -150,6 +152,18 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
  
      @Override
      public void handleCustomPayload(final ServerboundCustomPayloadPacket packet) {
@@ -84,7 +84,7 @@ index 5dbb2849f32ac3418f8fdf76c04022d7e9dc165b..5c0073b9d7759877ad28b5ebbb32ac33
          // Paper start
          if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
              return;
-@@ -202,6 +216,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -209,6 +223,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
          if (register) {
              bridge.addChannel(channel);

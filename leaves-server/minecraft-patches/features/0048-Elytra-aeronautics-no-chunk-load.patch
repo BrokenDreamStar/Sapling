@@ -42,10 +42,10 @@ index 3fe777b52765c7bdd98da63115299d7564e30a7a..62c04af862bccb70d5b31d391c9ec9d7
              profiler.pop();
              } // Paper - option to disable ticking
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index c0e7ba3384294a7c0fe0de4565cb04e585be86f2..0af01bab93a138065cc3d9e33aaaf8ae354b3dcd 100644
+index 89d1aff9748eacb6bee4c1ea89e11940cd11eeed..333e61e904be44118dba96165c17bb82b541abe3 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -623,7 +623,7 @@ public class ServerGamePacketListenerImpl
+@@ -624,7 +624,7 @@ public class ServerGamePacketListenerImpl
                  speed *= 2f; // TODO: Get the speed of the vehicle instead of the player
  
                  // Paper start - Prevent moving into unloaded chunks
@@ -54,7 +54,7 @@ index c0e7ba3384294a7c0fe0de4565cb04e585be86f2..0af01bab93a138065cc3d9e33aaaf8ae
                      !level.areChunksLoadedForMove(this.player.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(this.player.position()))) ||
                          !level.areChunksLoadedForMove(vehicle.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(vehicle.position())))
                  )) {
-@@ -1689,6 +1689,7 @@ public class ServerGamePacketListenerImpl
+@@ -1695,6 +1695,7 @@ public class ServerGamePacketListenerImpl
                          allowMovement = !this.hasNewCollision(level, this.player, oldAABB, newBox);
                      } // else: no collision at all detected, why do we care?
                  }

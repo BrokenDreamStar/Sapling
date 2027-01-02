@@ -219,7 +219,7 @@ index 414b29d6d10b4e85923b14d928113ffd49ad2fb2..f7e67270e78261ca97877caae273a79e
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0a51533da 100644
+index b96a87b65143753fff733f6dbb8ae4c330b84cbc..69342d5b9740d01757b1e22d06e6c87b3034f658 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -211,6 +211,7 @@ import org.jspecify.annotations.Nullable;
@@ -230,7 +230,7 @@ index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0
      private static final Logger LOGGER = LogUtils.getLogger();
      public long lastSave = MinecraftServer.currentTick; // Paper - Incremental chunk and player saving
      private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_XZ = 32;
-@@ -499,6 +500,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -512,6 +513,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.bukkitPickUpLoot = true;
          this.maxHealthCache = this.getMaxHealth();
          // CraftBukkit end
@@ -238,7 +238,7 @@ index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0
      }
  
      @Override
-@@ -729,6 +731,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -742,6 +744,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
  
      @Override
      public void tick() {
@@ -246,7 +246,7 @@ index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0
          // CraftBukkit start
          if (this.joining) {
              this.joining = false;
-@@ -1333,10 +1336,11 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1346,10 +1349,11 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          }
  
          // Leaves start - spawn invulnerable time
@@ -262,7 +262,7 @@ index e4bc01deaec8754ac824e5f598e902cb87e65daf..da2a5b5d8e9eb0471ff3d6f46a2f2fa0
          }
          // Leaves end - spawn invulnerable time
  
-@@ -1650,11 +1654,6 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -1663,11 +1667,6 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;
          this.teleportSpectators(transition, oldLevel);
